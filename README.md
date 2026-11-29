@@ -13,7 +13,7 @@ Soru → Planner → Searcher (paralel) → Reader → Critic ─┬─ yeterli 
 
 ```bash
 uv venv --python 3.12 && source .venv/bin/activate
-uv pip install -e ".[dev]"          # rolüne göre: ".[dev,search]" veya ".[dev,reader]"
+uv pip install -e ".[dev]"          # rolüne göre: A ".[dev,search]", B ".[dev,reader,search]"
 cp .env.example .env
 ```
 
@@ -55,11 +55,13 @@ Akış `graph.runner.stream_research(question)` ile adım adım izlenir; her ad�
 | Yol | İçerik | Rol |
 | --- | --- | --- |
 | `config.py`, `llm/`, `graph/` | Ayarlar, Ollama wrapper, state, LangGraph akışı, trace | A |
-| `agents/critic.py` | Critic ajanı | A |
+| `agents/critic.py`, `agents/searcher.py` | Critic ve Searcher ajanları | A |
+| `tools/search.py`: `web_search`, `semantic_scholar_search` | Web ve Semantic Scholar araması | A |
 | `agents/reader.py`, `tools/fetch.py`, `tools/pdf.py`, `tools/embeddings.py` | Okuma ve bilgi çıkarma | B |
+| `tools/search.py`: `arxiv_search`, okunabilirlik filtresi | arXiv araması | B |
 | `agents/planner.py`, `agents/writer.py`, `prompts/` | Plan ve rapor | C |
-| `agents/searcher.py`, `tools/search.py` | Arama entegrasyonları | D |
-| `app/`, `eval/` | Arayüz, değerlendirme, sunum | E |
+| `app/` | Arayüz ve sunum | E |
+| `eval/` | Test seti ve değerlendirme | F |
 
 ## Sözleşme kuralları
 

@@ -1,4 +1,4 @@
-"""UI ve eval için çalışma olayları (events) — E ile SÖZLEŞME.
+"""UI ve eval için çalışma olayları (events) — E (arayüz) ve F (değerlendirme) ile SÖZLEŞME.
 
 Her node bittiğinde bir RunEvent üretilir. UI yalnızca bu şemayı bilir,
 LangGraph'ın iç çıktı formatını bilmek zorunda değildir.
