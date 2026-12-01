@@ -32,6 +32,10 @@ python -m llm.doctor          # erişim, modeller, kısa sohbet ve embedding den
 python -m llm.doctor --quick  # yalnızca erişim ve model listesi
 ```
 
+Arama sonuçları `.cache/search.sqlite` içinde 7 gün saklanır; aynı sorgu ağa tekrar gitmez.
+`SEARCH_CACHE=off` önbelleği kapatır, `SEARCH_CACHE=offline` yalnızca önbellekten okur (ağsız demo).
+Kayıtları görmek ve silmek için `python -m tools.cache stats` ve `python -m tools.cache clear`.
+
 ### Ortak Ollama sunucusu
 
 Herkesin kendi makinesinde 8B model çalıştırması gerekmez. Güçlü bir makine sunucu olur, diğerleri ona bağlanır.

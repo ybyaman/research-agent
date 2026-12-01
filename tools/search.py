@@ -3,6 +3,7 @@
 Sahipler: web_search ve semantic_scholar_search (A), arxiv_search (B).
 
 Sözleşme: her fonksiyon list[Source] döndürür, hata durumunda boş liste + log (akışı kırmaz).
+Sonuçlar tools.cache ile önbelleğe alınır (SEARCH_CACHE); arxiv_search'e de @cached("arxiv") eklenmeli.
 Dış kütüphaneler (tavily, ddgs) fonksiyon içinde import edilir: `search` paketi kurulu
 olmasa da modül yüklenir, testler de sağlayıcıları taklit ederek ağsız çalışır.
 """
@@ -19,6 +20,7 @@ import httpx
 
 from config import settings
 from graph.state import Source, normalize_url
+from tools.cache import cached
 
 log = logging.getLogger(__name__)
 
@@ -193,6 +195,7 @@ def _short(err: Exception) -> str:
 # --------------------------------------------------------------------------- #
 
 
+@cached("web")
 def web_search(query: str, sub_question_id: str, k: int = 4) -> list[Source]:
     """Tavily ile arar; anahtar yoksa, hata verirse (ör. 429 kota) ya da sonuç dönmezse
     DuckDuckGo (ddgs) yedeğine düşer. İkisi de başarısızsa boş liste döner."""
@@ -222,6 +225,7 @@ def arxiv_search(query: str, sub_question_id: str, k: int = 3) -> list[Source]:
     raise NotImplementedError("Rol B")
 
 
+@cached("semantic_scholar")
 def semantic_scholar_search(query: str, sub_question_id: str, k: int = 3) -> list[Source]:
     """Semantic Scholar'da makale arar. 429'da üstel beklemeyle S2_RETRIES kez daha dener;
     yine olmazsa ya da başka bir hata olursa boş liste döner.

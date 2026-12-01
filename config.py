@@ -34,6 +34,9 @@ class Settings:
     tavily_api_key: str = field(default_factory=lambda: _env("TAVILY_API_KEY", ""))
     # İsteğe bağlı: anahtarsız da çalışır ama ortak hız sınırı yüzünden sık 429 döner
     semantic_scholar_api_key: str = field(default_factory=lambda: _env("SEMANTIC_SCHOLAR_API_KEY", ""))
+    search_cache: str = field(default_factory=lambda: _env("SEARCH_CACHE", "on"))  # on | off | offline
+    search_cache_path: str = field(default_factory=lambda: _env("SEARCH_CACHE_PATH", ".cache/search.sqlite"))
+    search_cache_ttl_hours: int = field(default_factory=lambda: _int("SEARCH_CACHE_TTL_HOURS", 168))
     log_dir: str = field(default_factory=lambda: _env("LOG_DIR", "logs"))
 
     @property
