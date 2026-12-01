@@ -24,7 +24,7 @@ ollama pull qwen3:8b
 ollama pull nomic-embed-text
 ```
 
-`.env` içinde `LLM_MODE=real` yap. Ortak sunucu kullanılıyorsa `OLLAMA_HOST=http://<ip>:11434`.
+`.env` içinde `LLM_MODE=real` yap. Semantic Scholar için ücretsiz bir API anahtarı alıp `SEMANTIC_SCHOLAR_API_KEY` alanına yaz; anahtarsız ortak kota çoğu zaman dolu olduğundan arama boş döner. Ortak sunucu kullanılıyorsa `OLLAMA_HOST=http://<ip>:11434`.
 Gerçek moda geçmeden önce sunucuyu kontrol et:
 
 ```bash

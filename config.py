@@ -32,6 +32,8 @@ class Settings:
     max_subquestions: int = field(default_factory=lambda: _int("MAX_SUBQUESTIONS", 5))
     sources_per_question: int = field(default_factory=lambda: _int("SOURCES_PER_QUESTION", 4))
     tavily_api_key: str = field(default_factory=lambda: _env("TAVILY_API_KEY", ""))
+    # İsteğe bağlı: anahtarsız da çalışır ama ortak hız sınırı yüzünden sık 429 döner
+    semantic_scholar_api_key: str = field(default_factory=lambda: _env("SEMANTIC_SCHOLAR_API_KEY", ""))
     log_dir: str = field(default_factory=lambda: _env("LOG_DIR", "logs"))
 
     @property
