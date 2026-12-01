@@ -41,11 +41,30 @@ def _tavily_search(query: str, k: int, api_key: str) -> list[dict]:
     return list(response.get("results") or [])
 
 
+DDG_BACKENDS = ("auto", "bing")  # "auto" bazı sorgularda "No results found" fırlatıyor
+
+
 def _ddg_search(query: str, k: int) -> list[dict]:
-    """DuckDuckGo sonuçları: [{"href", "title", "body"}]. Anahtar gerektirmez."""
+    """ddgs sonuçları: [{"href", "title", "body"}]. Anahtar gerektirmez.
+
+    Arka uçları sırayla dener; ilk boş olmayan sonucu döner. Hepsi hata verirse son hatayı
+    fırlatır, hata yok ama sonuç da yoksa boş liste döner.
+    """
     from ddgs import DDGS
 
-    return list(DDGS().text(query, max_results=k) or [])
+    errors: list[Exception] = []
+    for backend in DDG_BACKENDS:
+        try:
+            hits = list(DDGS().text(query, max_results=k, backend=backend) or [])
+        except Exception as e:
+            log.info("ddgs %s arka ucu başarısız (%s)", backend, _short(e))
+            errors.append(e)
+            continue
+        if hits:
+            return hits
+    if len(errors) == len(DDG_BACKENDS):
+        raise errors[-1]
+    return []
 
 
 S2_URL = "https://api.semanticscholar.org/graph/v1/paper/search"
