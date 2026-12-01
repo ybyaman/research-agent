@@ -25,6 +25,37 @@ ollama pull nomic-embed-text
 ```
 
 `.env` içinde `LLM_MODE=real` yap. Ortak sunucu kullanılıyorsa `OLLAMA_HOST=http://<ip>:11434`.
+Gerçek moda geçmeden önce sunucuyu kontrol et:
+
+```bash
+python -m llm.doctor          # erişim, modeller, kısa sohbet ve embedding denemesi
+python -m llm.doctor --quick  # yalnızca erişim ve model listesi
+```
+
+### Ortak Ollama sunucusu
+
+Herkesin kendi makinesinde 8B model çalıştırması gerekmez. Güçlü bir makine sunucu olur, diğerleri ona bağlanır.
+
+Sunucu makinede:
+
+```bash
+OLLAMA_HOST=0.0.0.0:11434 OLLAMA_NUM_PARALLEL=2 ollama serve
+```
+
+macOS'taki Ollama uygulaması için bunun yerine
+`launchctl setenv OLLAMA_HOST 0.0.0.0:11434` ve `launchctl setenv OLLAMA_NUM_PARALLEL 2` yazıp uygulamayı yeniden başlat.
+
+İstemcilerde `.env` dosyasına şunları yaz:
+
+```
+LLM_MODE=real
+OLLAMA_HOST=http://<sunucu-ip>:11434
+LLM_MAX_PARALLEL=2
+```
+
+- `LLM_MAX_PARALLEL`, sunucudaki `OLLAMA_NUM_PARALLEL` ile aynı olmalı.
+- Ollama'da kimlik doğrulama yok. Portu internete açma; aynı ağdan ya da [Tailscale](https://tailscale.com) gibi özel bir ağdan bağlan.
+- Sunucu adresi ekip kanalında paylaşılır, repoya yazılmaz.
 
 ## Çalıştırma
 
