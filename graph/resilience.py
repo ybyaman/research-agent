@@ -7,7 +7,8 @@ o node'a özel güvenli bir varsayılan çıktı döndürülür.
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from graph.report import basic_report
 from graph.state import Critique, NodeError, Plan, SubQuestion

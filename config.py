@@ -25,11 +25,18 @@ class Settings:
     llm_model: str = field(default_factory=lambda: _env("LLM_MODEL", "qwen3:8b"))
     embed_model: str = field(default_factory=lambda: _env("EMBED_MODEL", "nomic-embed-text"))
     llm_timeout: int = field(default_factory=lambda: _int("LLM_TIMEOUT", 120))
-    max_concurrency: int = field(default_factory=lambda: _int("MAX_CONCURRENCY", 2))
+    max_concurrency: int = field(default_factory=lambda: _int("MAX_CONCURRENCY", 4))  # graf node'ları
+    llm_max_parallel: int = field(default_factory=lambda: _int("LLM_MAX_PARALLEL", 1))  # Ollama'ya eşzamanlı istek
+    llm_http_retries: int = field(default_factory=lambda: _int("LLM_HTTP_RETRIES", 2))
     max_rounds: int = field(default_factory=lambda: _int("MAX_ROUNDS", 2))
     max_subquestions: int = field(default_factory=lambda: _int("MAX_SUBQUESTIONS", 5))
     sources_per_question: int = field(default_factory=lambda: _int("SOURCES_PER_QUESTION", 4))
     tavily_api_key: str = field(default_factory=lambda: _env("TAVILY_API_KEY", ""))
+    # İsteğe bağlı: anahtarsız da çalışır ama ortak hız sınırı yüzünden sık 429 döner
+    semantic_scholar_api_key: str = field(default_factory=lambda: _env("SEMANTIC_SCHOLAR_API_KEY", ""))
+    search_cache: str = field(default_factory=lambda: _env("SEARCH_CACHE", "on"))  # on | off | offline
+    search_cache_path: str = field(default_factory=lambda: _env("SEARCH_CACHE_PATH", ".cache/search.sqlite"))
+    search_cache_ttl_hours: int = field(default_factory=lambda: _int("SEARCH_CACHE_TTL_HOURS", 168))
     log_dir: str = field(default_factory=lambda: _env("LOG_DIR", "logs"))
 
     @property
