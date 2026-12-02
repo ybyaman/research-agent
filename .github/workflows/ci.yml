@@ -25,7 +25,9 @@ jobs:
           enable-cache: true
           cache-dependency-glob: pyproject.toml
       - name: Bağımlılıkları kur
-        run: uv pip install --system -e ".[dev]"
+        # Tüm isteğe bağlı paketler: B'nin okuyucu (trafilatura, pymupdf) ve arama (arxiv, ddgs)
+        # testleri de CI'da çalışsın. Ağa çıkan testler RUN_NETWORK_TESTS olmadan atlanır.
+        run: uv pip install --system -e ".[dev,reader,search]"
       - name: Testler
         run: pytest -q
 
