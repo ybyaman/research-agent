@@ -30,11 +30,11 @@ jobs:
         run: pytest -q
 
   lint:
-    # Yalnızca uyarı: bulgular PR'da satır üzerinde görünür, iş yine de yeşil kalır (--exit-zero)
+    # Zorunlu: ruff bulgusu varsa iş kırmızı olur ve merge engellenir. Bulgular PR'da satır üzerinde görünür.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - name: Ruff
-        run: uvx ruff check --output-format=github --exit-zero .
+        run: uvx ruff check --output-format=github .
