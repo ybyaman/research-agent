@@ -19,6 +19,9 @@ from graph.state import Source, normalize_url
 log = logging.getLogger(__name__)
 
 MAX_SNIPPET_CHARS = 500
+# Sağlayıcıdan k'nın iki katı (en fazla bu kadar) istenir: geçersiz URL'ler ve tekrarlar
+# elendikten sonra elde yine k sonuç kalsın.
+MAX_FETCH = 20
 _WS = re.compile(r"\s+")
 
 
@@ -98,9 +101,11 @@ def web_search(query: str, sub_question_id: str, k: int = 4) -> list[Source]:
     if not query or k <= 0:
         return []
 
+    fetch = min(2 * k, max(k, MAX_FETCH))
+
     if settings.tavily_api_key:
         try:
-            hits = _tavily_search(query, k, settings.tavily_api_key)
+            hits = _tavily_search(query, fetch, settings.tavily_api_key)
             sources = _to_sources(hits, sub_question_id, k, url_key="url", text_key="content")
             if sources:
                 return sources
@@ -109,7 +114,7 @@ def web_search(query: str, sub_question_id: str, k: int = 4) -> list[Source]:
             log.warning("Tavily başarısız (%s), DuckDuckGo'ya geçiliyor", _short(e))
 
     try:
-        hits = _ddg_search(query, k)
+        hits = _ddg_search(query, fetch)
         return _to_sources(hits, sub_question_id, k, url_key="href", text_key="body")
     except Exception as e:
         log.warning("DuckDuckGo başarısız (%s), kaynak yok: %r", _short(e), query)

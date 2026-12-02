@@ -46,7 +46,7 @@ def test_uses_tavily_when_key_present(providers):
     assert [s.url for s in out] == ["https://a.com/rag", "https://b.com/x"]
     assert all(s.kind == "web" and s.sub_question_id == "r1q1" for s in out)
     assert out[0].snippet == "Retrieval augmented generation."
-    assert t.calls == [("RAG nedir", 4, "tvly-test")] and d.calls == []
+    assert t.calls == [("RAG nedir", 8, "tvly-test")] and d.calls == []  # elemeler için 2k istenir
 
 
 def test_without_key_goes_straight_to_ddg(providers):
@@ -88,6 +88,21 @@ def test_results_are_cleaned_deduped_and_capped(providers):
     assert out[0].title == "Çok boşluklu başlık"
     assert len(out[0].snippet) <= search.MAX_SNIPPET_CHARS and out[0].snippet.endswith("…")
     assert out[1].title == "https://b.com/1" and out[1].snippet == ""
+
+
+def test_fetches_extra_so_filtering_still_fills_k(providers):
+    hits = [{"url": "ftp://x"}, {"url": "https://a.com/1"}, {"url": "https://a.com/1/"},
+            {"url": "https://b.com/2"}, {"url": "https://c.com/3"}]
+    t, _ = providers(tavily=hits)
+    out = search.web_search("q", "r1q1", k=3)
+    assert [s.url for s in out] == ["https://a.com/1", "https://b.com/2", "https://c.com/3"]
+    assert t.calls[0][1] == 6
+
+
+def test_fetch_is_capped(providers):
+    t, d = providers(key="")
+    search.web_search("q", "r1q1", k=15)
+    assert d.calls == [("q", search.MAX_FETCH)]
 
 
 @pytest.mark.parametrize("query,k", [("   ", 4), ("q", 0)])
