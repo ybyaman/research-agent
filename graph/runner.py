@@ -19,7 +19,6 @@ from graph.workflow import build_graph, run_config
 from llm.client import get_llm
 
 
-
 def stream_research(question: str) -> Iterator[RunEvent]:
     """Her node bittiğinde bir RunEvent üretir; son olay `run_finished` ve raporu içerir."""
     run_id = start_run()
