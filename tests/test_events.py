@@ -1,4 +1,5 @@
 import json
+from itertools import pairwise
 
 from agents import searcher
 from graph.events import RunEvent
@@ -14,7 +15,7 @@ def test_event_order_and_sequence():
     evs = _events()
     assert evs[0].kind == "run_started" and evs[-1].kind == "run_finished"
     assert [e.seq for e in evs] == list(range(len(evs)))
-    assert all(a.elapsed <= b.elapsed for a, b in zip(evs, evs[1:]))
+    assert all(a.elapsed <= b.elapsed for a, b in pairwise(evs))
     assert len({e.run_id for e in evs}) == 1
 
     nodes = [e.node for e in evs if e.kind == "node_finished"]

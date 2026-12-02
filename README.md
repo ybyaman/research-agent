@@ -24,7 +24,51 @@ ollama pull qwen3:8b
 ollama pull nomic-embed-text
 ```
 
-`.env` içinde `LLM_MODE=real` yap. Ortak sunucu kullanılıyorsa `OLLAMA_HOST=http://<ip>:11434`.
+`.env` içinde `LLM_MODE=real` yap. Semantic Scholar için ücretsiz bir API anahtarı alıp `SEMANTIC_SCHOLAR_API_KEY` alanına yaz; anahtarsız ortak kota çoğu zaman dolu olduğundan arama boş döner. Ortak sunucu kullanılıyorsa `OLLAMA_HOST=http://<ip>:11434`.
+Gerçek moda geçmeden önce sunucuyu kontrol et:
+
+```bash
+python -m llm.doctor          # erişim, modeller, kısa sohbet ve embedding denemesi
+python -m llm.doctor --quick  # yalnızca erişim ve model listesi
+```
+
+Arama sonuçları `.cache/search.sqlite` içinde 7 gün saklanır; aynı sorgu ağa tekrar gitmez.
+`SEARCH_CACHE=off` önbelleği kapatır, `SEARCH_CACHE=offline` yalnızca önbellekten okur (ağsız demo).
+Kayıtları görmek ve silmek için `python -m tools.cache stats` ve `python -m tools.cache clear`.
+
+### Ortak Ollama sunucusu
+
+Herkesin kendi makinesinde 8B model çalıştırması gerekmez. Güçlü bir makine sunucu olur, diğerleri ona bağlanır.
+
+Sunucu makinede:
+
+```bash
+OLLAMA_HOST=0.0.0.0:11434 OLLAMA_NUM_PARALLEL=2 ollama serve
+```
+
+macOS'taki Ollama uygulaması için bunun yerine
+`launchctl setenv OLLAMA_HOST 0.0.0.0:11434` ve `launchctl setenv OLLAMA_NUM_PARALLEL 2` yazıp uygulamayı yeniden başlat.
+
+Windows'ta (PowerShell) değişkenleri kalıcı olarak ayarla, Ollama'yı görev çubuğundan kapatıp yeniden aç:
+
+```powershell
+setx OLLAMA_HOST "0.0.0.0:11434"
+setx OLLAMA_NUM_PARALLEL 2
+```
+
+Windows Güvenlik Duvarı 11434 portu için izin isteyebilir; yalnızca özel ağlara izin ver.
+
+İstemcilerde `.env` dosyasına şunları yaz:
+
+```
+LLM_MODE=real
+OLLAMA_HOST=http://<sunucu-ip>:11434
+LLM_MAX_PARALLEL=2
+```
+
+- `LLM_MAX_PARALLEL`, sunucudaki `OLLAMA_NUM_PARALLEL` ile aynı olmalı.
+- Ollama'da kimlik doğrulama yok. Portu internete açma; aynı ağdan ya da [Tailscale](https://tailscale.com) gibi özel bir ağdan bağlan.
+- Sunucu adresi ekip kanalında paylaşılır, repoya yazılmaz.
 
 ## Çalıştırma
 
