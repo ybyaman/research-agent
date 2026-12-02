@@ -107,11 +107,32 @@ def _s2_search(query: str, k: int, api_key: str) -> list[dict]:
     return list(resp.json().get("data") or [])
 
 
+ARXIV_MIN_INTERVAL = 3.0  # saniye; arXiv API kuralı en fazla 3 saniyede 1 istek
+
+_arxiv_lock = threading.Lock()
+_arxiv_last = 0.0
+
+
+def _arxiv_wait_turn() -> None:
+    """Süreç genelinde arXiv isteklerini ARXIV_MIN_INTERVAL aralıkla sıraya koyar.
+
+    Searcher'lar paralel thread'lerde çalışır; süreç geneli kilit olmasa ayrı Client'lar
+    aynı anda istek atıp arXiv'in 3 saniye kuralını ihlal eder.
+    """
+    global _arxiv_last
+    with _arxiv_lock:
+        wait = _arxiv_last + ARXIV_MIN_INTERVAL - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        _arxiv_last = time.monotonic()
+
+
 def _arxiv_search(query: str, k: int) -> list[dict]:
     """arXiv API araması (arxiv paketi). Hata durumunda istisna fırlatır."""
     import arxiv
 
-    client = arxiv.Client(page_size=k, delay_seconds=1.0, num_retries=2)
+    _arxiv_wait_turn()
+    client = arxiv.Client(page_size=k, delay_seconds=ARXIV_MIN_INTERVAL, num_retries=2)
     query_obj = arxiv.Search(query=query, max_results=k, sort_by=arxiv.SortCriterion.Relevance)
     entries: list[dict] = []
     for res in client.results(query_obj):
@@ -199,6 +220,13 @@ def _paper_meta(paper: dict) -> str:
     return " · ".join(parts)
 
 
+def _with_meta(meta: str, body: str) -> str:
+    """Künye ile özeti birleştirir; künye "vd." gibi noktayla bitiyorsa ikinci nokta eklemez."""
+    if not (meta and body):
+        return meta or body
+    return f"{meta}{' ' if meta.endswith('.') else '. '}{body}"
+
+
 def _papers_to_sources(papers: Iterable[dict], sub_question_id: str, k: int) -> list[Source]:
     """Makaleleri Source'a çevirir. Özeti olanlar öne alınır (Reader'a daha çok malzeme)."""
     candidates: list[tuple[bool, Source]] = []
@@ -218,7 +246,7 @@ def _papers_to_sources(papers: Iterable[dict], sub_question_id: str, k: int) -> 
         tldr = _clean((paper.get("tldr") or {}).get("text"), 10_000)
         meta = _paper_meta(paper)
         body = abstract or tldr
-        snippet = _clean(f"{meta}. {body}" if meta and body else meta or body, MAX_SNIPPET_CHARS)
+        snippet = _clean(_with_meta(meta, body), MAX_SNIPPET_CHARS)
         candidates.append((bool(abstract or tldr), Source(
             url=url, title=title, snippet=snippet, kind="semantic_scholar",
             sub_question_id=sub_question_id,
@@ -277,7 +305,7 @@ def _arxiv_to_sources(entries: Iterable[dict], sub_question_id: str, k: int) -> 
         seen.add(key)
         meta = _arxiv_meta(entry)
         summary = _clean(entry.get("summary"), 10_000)
-        snippet = _clean(f"{meta}. {summary}" if meta and summary else meta or summary, MAX_SNIPPET_CHARS)
+        snippet = _clean(_with_meta(meta, summary), MAX_SNIPPET_CHARS)
         sources.append(
             Source(
                 url=url,
@@ -336,8 +364,9 @@ def arxiv_search(query: str, sub_question_id: str, k: int = 3) -> list[Source]:
     query = _WS.sub(" ", query or "").strip()
     if not query or k <= 0:
         return []
+    limit = min(2 * k, 20)  # versiyon/boş başlık elemesinden sonra k kaynak kalabilsin
     try:
-        entries = _arxiv_search(query, k)
+        entries = _arxiv_search(query, limit)
         sources = _arxiv_to_sources(entries, sub_question_id, k)
         if not sources:
             log.info("arXiv sonuç döndürmedi: %r", query)

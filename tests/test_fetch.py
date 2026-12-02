@@ -178,3 +178,27 @@ def test_fetch_text_skips_unreadable_url_without_request():
     with _client(handler) as client:
         assert fetch.fetch_text("https://www.youtube.com/watch?v=123", http=client) == ""
     assert not called
+
+
+def test_fetch_turkish_windows1254_without_charset_header_preserves_chars():
+    html_str = (
+        '<!DOCTYPE html><html lang="tr"><head>'
+        '<meta http-equiv="Content-Type" content="text/html; charset=windows-1254">'
+        "<title>Türkçe Makale</title></head><body><article>"
+        "<h1>Doğal Dil İşleme ve Küçük Modeller</h1>"
+        "<p>Günümüzde küçük dil modelleri çağdaş araştırma araçlarında yüksek doğruluk "
+        "sağlamakta ve Türkçe karakterleri (ğ, ş, ı, İ, ö, ü, ç) doğru işlemektedir. "
+        "Bağlam penceresi optimize edildiğinde uydurma oranı belirgin biçimde düşer.</p>"
+        "</article></body></html>"
+    )
+    raw = html_str.encode("cp1254")
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        # charset başlığı bilerek yok: trafilatura ham baytlardan cp1254'ü algılamalı
+        return httpx.Response(200, content=raw, headers={"Content-Type": "text/html"})
+
+    with _client(handler) as client:
+        text = fetch.fetch_text("https://ornek.com/cp1254", http=client)
+
+    assert "çağdaş araştırma" in text
+    assert "Türkçe karakterleri" in text

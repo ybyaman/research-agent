@@ -35,14 +35,15 @@ def test_arxiv_search_returns_normalized_abs_sources(monkeypatch):
     monkeypatch.setattr(search, "_arxiv_search", fake)
     out = search.arxiv_search("  RAG   evaluation ", "r1q2", k=3)
 
-    assert calls == [("RAG evaluation", 3)]
+    assert calls == [("RAG evaluation", 6)]
     assert [s.url for s in out] == [
         "https://arxiv.org/abs/2005.11401",
         "https://arxiv.org/abs/2312.10997",
     ]
     assert all(s.kind == "arxiv" and s.sub_question_id == "r1q2" for s in out)
     assert out[0].title == "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks"
-    assert out[0].snippet.startswith("2020 · Patrick Lewis vd.. We explore")
+    assert out[0].snippet.startswith("2020 · Patrick Lewis vd. We explore")
+    assert "vd.." not in out[0].snippet
     assert out[1].snippet.startswith("2023 · Yunfan Gao. A comprehensive")
 
 
@@ -173,9 +174,43 @@ def test_arxiv_provider_bridge_without_network(monkeypatch):
         SortCriterion=types.SimpleNamespace(Relevance="relevance"),
     )
     monkeypatch.setitem(sys.modules, "arxiv", fake_mod)
+    monkeypatch.setattr(search, "_arxiv_wait_turn", lambda: None)
 
     out = search.arxiv_search("rag", "r1q1", k=1)
     assert len(out) == 1
     assert out[0].url == "https://arxiv.org/abs/2005.11401"
     assert out[0].kind == "arxiv"
     assert "2020 · Patrick Lewis" in out[0].snippet
+
+
+def test_arxiv_search_caps_provider_limit_at_20(monkeypatch):
+    seen_limits: list[int] = []
+
+    def fake(q, limit):
+        seen_limits.append(limit)
+        return []
+
+    monkeypatch.setattr(search, "_arxiv_search", fake)
+    search.arxiv_search("rag", "r1q1", k=15)
+    assert seen_limits == [20]
+
+
+def test_arxiv_wait_turn_enforces_min_interval(monkeypatch):
+    assert search.ARXIV_MIN_INTERVAL >= 3.0
+    slept: list[float] = []
+    now = [100.0]
+
+    def fake_monotonic():
+        return now[0]
+
+    def fake_sleep(dt):
+        slept.append(dt)
+        now[0] += dt
+
+    monkeypatch.setattr(search, "_arxiv_last", 99.0)
+    monkeypatch.setattr(search.time, "monotonic", fake_monotonic)
+    monkeypatch.setattr(search.time, "sleep", fake_sleep)
+
+    search._arxiv_wait_turn()
+    assert len(slept) == 1
+    assert slept[0] == pytest.approx(search.ARXIV_MIN_INTERVAL - 1.0)

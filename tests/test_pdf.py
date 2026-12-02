@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import httpx
@@ -59,3 +60,16 @@ def test_fetch_text_detects_pdf_magic_bytes_with_octet_stream():
         text = fetch.fetch_text("https://ornek.com/makale", http=client)
 
     assert "Evaluation Results" in text
+
+
+def test_missing_pymupdf_returns_empty_without_raising(monkeypatch):
+    pdf_bytes = (FIXTURES / "sample_paper.pdf").read_bytes()
+    monkeypatch.setitem(sys.modules, "pymupdf", None)
+
+    assert pdf_to_text(pdf_bytes) == ""
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=pdf_bytes, headers={"Content-Type": "application/pdf"})
+
+    with _client(handler) as client:
+        assert fetch.fetch_text("https://arxiv.org/pdf/2005.11401.pdf", http=client) == ""

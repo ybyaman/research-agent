@@ -24,9 +24,9 @@ def pdf_to_text(data: bytes, *, max_pages: int = MAX_PAGES) -> str:
     if not data:
         return ""
 
-    import pymupdf
-
     try:
+        import pymupdf
+
         with pymupdf.open(stream=bytes(data), filetype="pdf") as doc:
             pages: list[str] = []
             for i, page in enumerate(doc):

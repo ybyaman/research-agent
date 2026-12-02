@@ -89,8 +89,12 @@ def _short(err: Exception) -> str:
     return f"{type(err).__name__}: {err}"[:200]
 
 
-def extract_html(html: str, url: str | None = None) -> str:
-    """HTML içinden ana metni trafilatura ile çıkarır; çıkaramazsa '' döner."""
+def extract_html(html: str | bytes, url: str | None = None) -> str:
+    """HTML içinden ana metni trafilatura ile çıkarır; çıkaramazsa '' döner.
+
+    Ham bayt (bytes) verildiğinde trafilatura karakter kodlamasını kendisi algılar;
+    charset başlığı eksik olan Türkçe (windows-1254) sayfalarda karakterler korunur.
+    """
     if not html or not html.strip():
         return ""
     import trafilatura
@@ -180,9 +184,8 @@ def fetch_text(
         log.info("Desteklenmeyen içerik türü (%s): %s", media, url)
         return ""
 
-    html = raw.decode(encoding, errors="replace")
     try:
-        return extract_html(html, url=url)
+        return extract_html(raw, url=url)
     except Exception as e:
         log.warning("HTML temizlenemedi (%s): %s", _short(e), url)
         return ""
