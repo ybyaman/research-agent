@@ -18,7 +18,6 @@ from graph.trace import start_run
 from graph.workflow import build_graph, run_config
 from llm.client import get_llm
 
-_STAT_KEYS = ("calls", "failed_calls", "prompt_tokens", "output_tokens", "seconds", "wait_seconds")
 
 
 def stream_research(question: str) -> Iterator[RunEvent]:
@@ -28,6 +27,9 @@ def stream_research(question: str) -> Iterator[RunEvent]:
     seq = 0
     rnd = 0
     ctx: dict = {"sub_questions": {}}
+    # Not: istatistikler süreç genelindeki tek istemciden (get_llm) fark alınarak ölçülür. Aynı anda
+    # iki çalıştırma olursa (ör. Streamlit'te iki sekme) metrikler birbirine karışır. Tek kullanıcılı
+    # demo için yeterli; gerekirse her çalıştırmaya kendi sayaçları verilmeli.
     llm_before = get_llm().stats_snapshot()
     final: ResearchState = {}
     errors: list[NodeError] = []
@@ -71,7 +73,7 @@ def stream_research(question: str) -> Iterator[RunEvent]:
             "source_count": len(final.get("sources", [])),
             "fact_count": len(final.get("facts", [])),
             "error_count": len(errors),
-            "llm": {k: round(llm_after[k] - llm_before[k], 3) for k in _STAT_KEYS},
+            "llm": {k: round(v - llm_before.get(k, 0), 3) for k, v in llm_after.items()},
         },
         final_state=final,
     )
