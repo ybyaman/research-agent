@@ -140,6 +140,14 @@ def cached(tool: str) -> Callable[[SearchFn], SearchFn]:
     return decorator
 
 
+def close() -> None:
+    """Açık bağlantıları kapatır (testler ve süreç sonu için; Windows'ta dosya kilidini bırakır)."""
+    with _lock:
+        for conn in _conns.values():
+            conn.close()
+        _conns.clear()
+
+
 def stats() -> dict[str, int]:
     with _lock:
         rows = _db().execute("SELECT tool, COUNT(*) FROM search GROUP BY tool").fetchall()

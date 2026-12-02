@@ -110,3 +110,12 @@ def test_search_functions_are_wrapped():
 
     assert search.web_search.__wrapped__.__name__ == "web_search"
     assert search.semantic_scholar_search.__wrapped__.__name__ == "semantic_scholar_search"
+
+
+def test_close_releases_connections(search_cache, fn):
+    search_cache()
+    fn("q", "a")
+    assert cache._conns
+    cache.close()
+    assert not cache._conns
+    assert len(fn("q", "a")) == 2 and len(fn.calls) == 1  # yeniden açılır, kayıt duruyor

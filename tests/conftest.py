@@ -19,4 +19,5 @@ def search_cache(monkeypatch, tmp_path):
             settings, search_cache=mode, search_cache_path=str(tmp_path / "s.sqlite"),
             search_cache_ttl_hours=ttl_hours))
 
-    return use
+    yield use
+    cache.close()  # Windows'ta tmp_path silinirken açık SQLite dosyası PermissionError verir
