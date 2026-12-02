@@ -15,13 +15,18 @@ import httpx
 
 log = logging.getLogger(__name__)
 
-MAX_BYTES = 5 * 1024 * 1024  # 5 MB üst sınır (büyük dosyalar belleği doldurmasın)
+MAX_BYTES = 10 * 1024 * 1024  # 10 MB üst sınır (akademik PDF'ler dahil)
 USER_AGENT = "Mozilla/5.0 (compatible; research-agent/0.1)"
 _HTML_TYPES = ("text/html", "application/xhtml+xml")
+_PDF_TYPES = ("application/pdf", "application/x-pdf")
 
 
 def _media_type(content_type: str) -> str:
     return content_type.split(";", 1)[0].strip().lower()
+
+
+def _is_pdf(media: str, raw: bytes) -> bool:
+    return media in _PDF_TYPES or raw.startswith(b"%PDF-")
 
 
 def _short(err: Exception) -> str:
@@ -53,7 +58,7 @@ def _download(
     """URL'yi indirip (icerik_bytes, content_type, encoding) döndürür; hata/limit aşımında None."""
     headers = {
         "User-Agent": USER_AGENT,
-        "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
+        "Accept": "text/html,application/xhtml+xml,application/pdf;q=0.9,text/plain;q=0.8,*/*;q=0.5",
     }
     ctx = (
         nullcontext(http)
@@ -89,7 +94,7 @@ def fetch_text(
     max_bytes: int = MAX_BYTES,
     http: httpx.Client | None = None,
 ) -> str:
-    """URL'deki ana metni döndürür (HTML -> trafilatura). Başarısızsa ''."""
+    """URL'deki ana metni döndürür (HTML -> trafilatura, PDF -> tools.pdf). Başarısızsa ''."""
     url = (url or "").strip()
     if not url.startswith(("http://", "https://")):
         log.warning("Geçersiz URL atlandı: %r", url)
@@ -106,6 +111,11 @@ def fetch_text(
 
     raw, content_type, encoding = downloaded
     media = _media_type(content_type)
+
+    if _is_pdf(media, raw):
+        from tools.pdf import pdf_to_text
+
+        return pdf_to_text(raw)
 
     if media == "text/plain":
         return raw.decode(encoding, errors="replace").strip()
