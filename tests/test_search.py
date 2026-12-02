@@ -251,3 +251,56 @@ def test_s2_requests_are_spaced_across_threads(monkeypatch):
 def test_real_semantic_scholar():
     out = search.semantic_scholar_search("retrieval augmented generation", "r1q1", k=3)
     assert 1 <= len(out) <= 3 and all(s.kind == "semantic_scholar" for s in out)
+
+
+# --------------------------------------------------------------------------- #
+# ddgs arka uçları
+# --------------------------------------------------------------------------- #
+
+
+@pytest.fixture
+def fake_ddgs(monkeypatch):
+    import sys
+    import types
+
+    def use(**by_backend):
+        calls: list[str] = []
+
+        class DDGS:
+            def text(self, query, max_results, backend):
+                calls.append(backend)
+                r = by_backend.get(backend, [])
+                if isinstance(r, Exception):
+                    raise r
+                return r
+
+        monkeypatch.setitem(sys.modules, "ddgs", types.SimpleNamespace(DDGS=DDGS))
+        return calls
+
+    return use
+
+
+def test_ddg_uses_first_backend_with_results(fake_ddgs):
+    calls = fake_ddgs(auto=DDG_HITS)
+    assert search._ddg_search("q", 3) == DDG_HITS and calls == ["auto"]
+
+
+def test_ddg_falls_back_to_bing_on_error(fake_ddgs):
+    calls = fake_ddgs(auto=RuntimeError("No results found."), bing=DDG_HITS)
+    assert search._ddg_search("q", 3) == DDG_HITS and calls == ["auto", "bing"]
+
+
+def test_ddg_falls_back_to_bing_on_empty(fake_ddgs):
+    calls = fake_ddgs(auto=[], bing=DDG_HITS)
+    assert search._ddg_search("q", 3) == DDG_HITS and calls == ["auto", "bing"]
+
+
+def test_ddg_one_error_one_empty_returns_empty(fake_ddgs):
+    fake_ddgs(auto=RuntimeError("x"), bing=[])
+    assert search._ddg_search("q", 3) == []
+
+
+def test_ddg_all_errors_raise_last(fake_ddgs):
+    fake_ddgs(auto=RuntimeError("ilk"), bing=ConnectionError("son"))
+    with pytest.raises(ConnectionError, match="son"):
+        search._ddg_search("q", 3)
