@@ -1,14 +1,14 @@
-"""Test setini çalıştırır, raporları reports/ altına yazar ve basit metrikler basar (Rol E).
+"""Test setini çalıştırır, raporları reports/ altına yazar ve basit metrikler basar (Rol F).
 
 Çalıştır: python -m eval.run_eval
-TODO(E): kaynak doğruluğu (atıflar gerçekten bulgularda mı), kapsam skoru, süre/token.
+TODO(F): kaynak doğruluğu (atıflar gerçekten bulgularda mı), kapsam skoru, süre/token.
 """
 
 import json
 import time
 from pathlib import Path
 
-from graph.workflow import run_research
+from graph.runner import run_research
 
 ROOT = Path(__file__).resolve().parent.parent
 
