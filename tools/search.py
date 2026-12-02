@@ -3,6 +3,7 @@
 Sahipler: web_search ve semantic_scholar_search (A), arxiv_search (B).
 
 Sözleşme: her fonksiyon list[Source] döndürür, hata durumunda boş liste + log (akışı kırmaz).
+Sonuçlar tools.cache ile önbelleğe alınır (SEARCH_CACHE); arxiv_search'e de @cached("arxiv") eklenmeli.
 Dış kütüphaneler (tavily, ddgs) fonksiyon içinde import edilir: `search` paketi kurulu
 olmasa da modül yüklenir, testler de sağlayıcıları taklit ederek ağsız çalışır.
 """
@@ -19,6 +20,7 @@ import httpx
 
 from config import settings
 from graph.state import Source, normalize_url
+from tools.cache import cached
 
 log = logging.getLogger(__name__)
 
@@ -39,11 +41,30 @@ def _tavily_search(query: str, k: int, api_key: str) -> list[dict]:
     return list(response.get("results") or [])
 
 
+DDG_BACKENDS = ("auto", "bing")  # "auto" bazı sorgularda "No results found" fırlatıyor
+
+
 def _ddg_search(query: str, k: int) -> list[dict]:
-    """DuckDuckGo sonuçları: [{"href", "title", "body"}]. Anahtar gerektirmez."""
+    """ddgs sonuçları: [{"href", "title", "body"}]. Anahtar gerektirmez.
+
+    Arka uçları sırayla dener; ilk boş olmayan sonucu döner. Hepsi hata verirse son hatayı
+    fırlatır, hata yok ama sonuç da yoksa boş liste döner.
+    """
     from ddgs import DDGS
 
-    return list(DDGS().text(query, max_results=k) or [])
+    errors: list[Exception] = []
+    for backend in DDG_BACKENDS:
+        try:
+            hits = list(DDGS().text(query, max_results=k, backend=backend) or [])
+        except Exception as e:
+            log.info("ddgs %s arka ucu başarısız (%s)", backend, _short(e))
+            errors.append(e)
+            continue
+        if hits:
+            return hits
+    if len(errors) == len(DDG_BACKENDS):
+        raise errors[-1]
+    return []
 
 
 S2_URL = "https://api.semanticscholar.org/graph/v1/paper/search"
@@ -200,6 +221,7 @@ def _short(err: Exception) -> str:
 # --------------------------------------------------------------------------- #
 
 
+@cached("web")
 def web_search(query: str, sub_question_id: str, k: int = 4) -> list[Source]:
     """Tavily ile arar; anahtar yoksa, hata verirse (ör. 429 kota) ya da sonuç dönmezse
     DuckDuckGo (ddgs) yedeğine düşer. İkisi de başarısızsa boş liste döner."""
@@ -229,6 +251,7 @@ def arxiv_search(query: str, sub_question_id: str, k: int = 3) -> list[Source]:
     raise NotImplementedError("Rol B")
 
 
+@cached("semantic_scholar")
 def semantic_scholar_search(query: str, sub_question_id: str, k: int = 3) -> list[Source]:
     """Semantic Scholar'da makale arar. 429'da üstel beklemeyle S2_RETRIES kez daha dener;
     yine olmazsa ya da başka bir hata olursa boş liste döner.
