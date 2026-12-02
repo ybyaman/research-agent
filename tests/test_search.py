@@ -178,6 +178,13 @@ def test_s2_builds_sources_with_best_url_and_meta(s2):
     assert p.calls == [("retrieval augmented generation", 10, "s2-key")]
 
 
+def test_s2_snippet_has_no_double_period(s2):
+    paper = {"title": "T", "externalIds": {"ArXiv": "1"}, "year": 2020,
+             "authors": [{"name": "A"}, {"name": "B"}], "abstract": "Özet."}
+    s2([paper])
+    assert search.semantic_scholar_search("q", "r1q1")[0].snippet == "2020 · A vd. Özet."
+
+
 def test_s2_respects_k(s2):
     s2(PAPERS)
     out = search.semantic_scholar_search("q", "r1q1", k=2)

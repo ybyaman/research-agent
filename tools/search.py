@@ -156,6 +156,13 @@ def _paper_meta(paper: dict) -> str:
     return " · ".join(parts)
 
 
+def _with_meta(meta: str, body: str) -> str:
+    """Künye ile özeti birleştirir; künye "vd." gibi noktayla bitiyorsa ikinci nokta eklemez."""
+    if not (meta and body):
+        return meta or body
+    return f"{meta}{' ' if meta.endswith('.') else '. '}{body}"
+
+
 def _papers_to_sources(papers: Iterable[dict], sub_question_id: str, k: int) -> list[Source]:
     """Makaleleri Source'a çevirir. Özeti olanlar öne alınır (Reader'a daha çok malzeme)."""
     candidates: list[tuple[bool, Source]] = []
@@ -175,7 +182,7 @@ def _papers_to_sources(papers: Iterable[dict], sub_question_id: str, k: int) -> 
         tldr = _clean((paper.get("tldr") or {}).get("text"), 10_000)
         meta = _paper_meta(paper)
         body = abstract or tldr
-        snippet = _clean(f"{meta}. {body}" if meta and body else meta or body, MAX_SNIPPET_CHARS)
+        snippet = _clean(_with_meta(meta, body), MAX_SNIPPET_CHARS)
         candidates.append((bool(abstract or tldr), Source(
             url=url, title=title, snippet=snippet, kind="semantic_scholar",
             sub_question_id=sub_question_id,
