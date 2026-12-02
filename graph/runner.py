@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 import time
-from typing import Iterator
+from collections.abc import Iterator
 
 from config import settings
 from graph.events import SUMMARIZERS, RunEvent, error_message
