@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import nullcontext
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -19,6 +20,61 @@ MAX_BYTES = 10 * 1024 * 1024  # 10 MB üst sınır (akademik PDF'ler dahil)
 USER_AGENT = "Mozilla/5.0 (compatible; research-agent/0.1)"
 _HTML_TYPES = ("text/html", "application/xhtml+xml")
 _PDF_TYPES = ("application/pdf", "application/x-pdf")
+
+# Video, sosyal medya ve giriş duvarlı alan adları (alt alan adlarıyla birlikte elenir).
+# Hafta 3'te gerçek kaynaklarla test edildikçe genişletilebilir.
+UNREADABLE_DOMAINS: frozenset[str] = frozenset({
+    # Video / ses
+    "youtube.com",
+    "youtu.be",
+    "vimeo.com",
+    "tiktok.com",
+    "twitch.tv",
+    "dailymotion.com",
+    "spotify.com",
+    "soundcloud.com",
+    # Sosyal medya / login wall
+    "instagram.com",
+    "facebook.com",
+    "fb.com",
+    "x.com",
+    "twitter.com",
+    "linkedin.com",
+    "pinterest.com",
+    "threads.net",
+    "snapchat.com",
+})
+
+UNREADABLE_EXTENSIONS: frozenset[str] = frozenset({
+    # Görsel
+    ".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".ico", ".bmp",
+    # Video / ses
+    ".mp4", ".mkv", ".avi", ".mov", ".webm", ".mp3", ".wav", ".ogg", ".flac",
+    # Arşiv / binary
+    ".zip", ".tar", ".gz", ".rar", ".7z", ".exe", ".dmg", ".apk", ".iso", ".bin",
+})
+
+
+def is_readable(url: str) -> bool:
+    """URL'nin metin çıkarılabilir bir kaynak olup olmadığını hızlıca (ağa çıkmadan) kontrol eder.
+
+    Searcher (A) kaynak listesini filtrelerken ve fetch_text (B) indirme öncesinde kullanır.
+    """
+    raw = (url or "").strip()
+    if not raw:
+        return False
+    parts = urlsplit(raw)
+    if parts.scheme.lower() not in ("http", "https"):
+        return False
+    host = (parts.hostname or "").lower().rstrip(".")
+    if not host:
+        return False
+    if any(host == d or host.endswith("." + d) for d in UNREADABLE_DOMAINS):
+        return False
+    path = parts.path.lower()
+    if any(path.endswith(ext) for ext in UNREADABLE_EXTENSIONS):
+        return False
+    return True
 
 
 def _media_type(content_type: str) -> str:
@@ -96,8 +152,8 @@ def fetch_text(
 ) -> str:
     """URL'deki ana metni döndürür (HTML -> trafilatura, PDF -> tools.pdf). Başarısızsa ''."""
     url = (url or "").strip()
-    if not url.startswith(("http://", "https://")):
-        log.warning("Geçersiz URL atlandı: %r", url)
+    if not is_readable(url):
+        log.info("Okunamayan veya geçersiz URL atlandı: %r", url)
         return ""
 
     try:
