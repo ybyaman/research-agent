@@ -107,6 +107,28 @@ def _s2_search(query: str, k: int, api_key: str) -> list[dict]:
     return list(resp.json().get("data") or [])
 
 
+def _arxiv_search(query: str, k: int) -> list[dict]:
+    """arXiv API araması (arxiv paketi). Hata durumunda istisna fırlatır."""
+    import arxiv
+
+    client = arxiv.Client(page_size=k, delay_seconds=1.0, num_retries=2)
+    query_obj = arxiv.Search(query=query, max_results=k, sort_by=arxiv.SortCriterion.Relevance)
+    entries: list[dict] = []
+    for res in client.results(query_obj):
+        short_id = res.get_short_id() if hasattr(res, "get_short_id") else ""
+        published = getattr(res, "published", None)
+        entries.append(
+            {
+                "id": short_id or getattr(res, "entry_id", ""),
+                "title": getattr(res, "title", ""),
+                "summary": getattr(res, "summary", ""),
+                "year": getattr(published, "year", None),
+                "authors": [getattr(a, "name", "") for a in (getattr(res, "authors", None) or [])],
+            }
+        )
+    return entries
+
+
 # --------------------------------------------------------------------------- #
 # Ortak dönüşüm
 # --------------------------------------------------------------------------- #
@@ -205,6 +227,71 @@ def _papers_to_sources(papers: Iterable[dict], sub_question_id: str, k: int) -> 
     return [src for _, src in candidates[:k]]
 
 
+_ARXIV_VERSION = re.compile(r"v\d+$", re.IGNORECASE)
+
+
+def _arxiv_abs_url(raw_id: str) -> str:
+    """arXiv kimliğini ya da bağlantısını https://arxiv.org/abs/<versiyonsuz_id> biçimine indirger.
+
+    Semantic Scholar'ın ürettiği arXiv adresiyle birebir aynı olduğu için merge_sources'ta tekilleşir.
+    """
+    text = str(raw_id or "").strip()
+    if not text:
+        return ""
+    for marker in ("/abs/", "/pdf/"):
+        if marker in text:
+            text = text.split(marker, 1)[1]
+            break
+    text = text.split("?", 1)[0].split("#", 1)[0].strip("/")
+    if text.lower().endswith(".pdf"):
+        text = text[:-4]
+    text = _ARXIV_VERSION.sub("", text).strip()
+    return f"https://arxiv.org/abs/{text}" if text else ""
+
+
+def _arxiv_meta(entry: dict) -> str:
+    """Özetin başına eklenen kısa künye: "2020 · Patrick Lewis vd."."""
+    parts: list[str] = []
+    if entry.get("year"):
+        parts.append(str(entry["year"]))
+    authors = [str(a).strip() for a in (entry.get("authors") or []) if str(a).strip()]
+    if authors:
+        parts.append(authors[0] + (" vd." if len(authors) > 1 else ""))
+    return " · ".join(parts)
+
+
+def _arxiv_to_sources(entries: Iterable[dict], sub_question_id: str, k: int) -> list[Source]:
+    """Ham arXiv kayıtlarını Source listesine çevirir (tekrarsız, en fazla k adet)."""
+    sources: list[Source] = []
+    seen: set[str] = set()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        title = _clean(entry.get("title"), 200)
+        url = _arxiv_abs_url(entry.get("id") or entry.get("entry_id") or "")
+        if not title or not url:
+            continue
+        key = normalize_url(url)
+        if key in seen:
+            continue
+        seen.add(key)
+        meta = _arxiv_meta(entry)
+        summary = _clean(entry.get("summary"), 10_000)
+        snippet = _clean(f"{meta}. {summary}" if meta and summary else meta or summary, MAX_SNIPPET_CHARS)
+        sources.append(
+            Source(
+                url=url,
+                title=title,
+                snippet=snippet,
+                kind="arxiv",
+                sub_question_id=sub_question_id,
+            )
+        )
+        if len(sources) >= k:
+            break
+    return sources
+
+
 def _short(err: Exception) -> str:
     return f"{type(err).__name__}: {err}"[:200]
 
@@ -240,8 +327,24 @@ def web_search(query: str, sub_question_id: str, k: int = 4) -> list[Source]:
         return []
 
 
+@cached("arxiv")
 def arxiv_search(query: str, sub_question_id: str, k: int = 3) -> list[Source]:
-    raise NotImplementedError("Rol B")
+    """arXiv'de makale arar; https://arxiv.org/abs/<id> adresleriyle Source listesi döner.
+
+    Hata durumunda boş liste döner ve loglar (akışı kırmaz).
+    """
+    query = _WS.sub(" ", query or "").strip()
+    if not query or k <= 0:
+        return []
+    try:
+        entries = _arxiv_search(query, k)
+        sources = _arxiv_to_sources(entries, sub_question_id, k)
+        if not sources:
+            log.info("arXiv sonuç döndürmedi: %r", query)
+        return sources
+    except Exception as e:
+        log.warning("arXiv araması başarısız (%s), kaynak yok: %r", _short(e), query)
+        return []
 
 
 @cached("semantic_scholar")
