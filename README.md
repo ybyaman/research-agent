@@ -45,6 +45,15 @@ OLLAMA_HOST=0.0.0.0:11434 OLLAMA_NUM_PARALLEL=2 ollama serve
 macOS'taki Ollama uygulaması için bunun yerine
 `launchctl setenv OLLAMA_HOST 0.0.0.0:11434` ve `launchctl setenv OLLAMA_NUM_PARALLEL 2` yazıp uygulamayı yeniden başlat.
 
+Windows'ta (PowerShell) değişkenleri kalıcı olarak ayarla, Ollama'yı görev çubuğundan kapatıp yeniden aç:
+
+```powershell
+setx OLLAMA_HOST "0.0.0.0:11434"
+setx OLLAMA_NUM_PARALLEL 2
+```
+
+Windows Güvenlik Duvarı 11434 portu için izin isteyebilir; yalnızca özel ağlara izin ver.
+
 İstemcilerde `.env` dosyasına şunları yaz:
 
 ```
