@@ -24,13 +24,17 @@ ollama pull qwen3:8b
 ollama pull nomic-embed-text
 ```
 
-`.env` içinde `LLM_MODE=real` yap. Ortak sunucu kullanılıyorsa `OLLAMA_HOST=http://<ip>:11434`.
+`.env` içinde `LLM_MODE=real` yap. Semantic Scholar için ücretsiz bir API anahtarı alıp `SEMANTIC_SCHOLAR_API_KEY` alanına yaz; anahtarsız ortak kota çoğu zaman dolu olduğundan arama boş döner. Ortak sunucu kullanılıyorsa `OLLAMA_HOST=http://<ip>:11434`.
 Gerçek moda geçmeden önce sunucuyu kontrol et:
 
 ```bash
 python -m llm.doctor          # erişim, modeller, kısa sohbet ve embedding denemesi
 python -m llm.doctor --quick  # yalnızca erişim ve model listesi
 ```
+
+Arama sonuçları `.cache/search.sqlite` içinde 7 gün saklanır; aynı sorgu ağa tekrar gitmez.
+`SEARCH_CACHE=off` önbelleği kapatır, `SEARCH_CACHE=offline` yalnızca önbellekten okur (ağsız demo).
+Kayıtları görmek ve silmek için `python -m tools.cache stats` ve `python -m tools.cache clear`.
 
 ### Ortak Ollama sunucusu
 
