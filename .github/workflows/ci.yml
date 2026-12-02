@@ -25,7 +25,7 @@ jobs:
           enable-cache: true
           cache-dependency-glob: pyproject.toml
       - name: Bağımlılıkları kur
-        run: uv pip install --system -e ".[dev]"
+        run: uv pip install --system -e ".[dev,reader]"
       - name: Testler
         run: pytest -q
 
