@@ -56,8 +56,10 @@ class LLMClient:
         self._slots = threading.BoundedSemaphore(max_parallel or settings.llm_max_parallel)
         self._lock = threading.Lock()
         # UI / eval için kullanım istatistikleri. Doğrudan değil, stats_snapshot() ile okuyun.
-        self.stats = {"calls": 0, "failed_calls": 0, "prompt_tokens": 0, "output_tokens": 0,
-                      "seconds": 0.0, "wait_seconds": 0.0}
+        # calls: sohbet çağrıları, embed_calls: embedding istekleri (ayrı tutulur, metrikler karışmasın).
+        # seconds / wait_seconds / failed_calls ikisini birlikte kapsar.
+        self.stats = {"calls": 0, "embed_calls": 0, "failed_calls": 0, "prompt_tokens": 0,
+                      "output_tokens": 0, "seconds": 0.0, "wait_seconds": 0.0}
 
     # ------------------------------------------------------------------ #
     # Eşzamanlılık, yeniden deneme ve istatistik
@@ -163,7 +165,9 @@ class LLMClient:
         raise LLMError(f"{schema.__name__} şemasına uygun çıktı alınamadı: {last_err}")
 
     def embed(self, texts: list[str]) -> list[list[float]]:
-        return self._post("/api/embed", {"model": self.embed_model, "input": texts})["embeddings"]
+        data = self._post("/api/embed", {"model": self.embed_model, "input": texts})
+        self._add(embed_calls=1)
+        return data["embeddings"]
 
 
 _client: LLMClient | None = None
