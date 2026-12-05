@@ -19,14 +19,15 @@ def test_event_order_and_sequence():
     assert len({e.run_id for e in evs}) == 1
 
     nodes = [e.node for e in evs if e.kind == "node_finished"]
-    # Mock: 1. turda 3 alt soru, 2. turda 1 alt soru
-    assert nodes == ["planner", *["searcher"] * 3, "reader", "critic",
+    # Mock: önce kapsam kontrolü, 1. turda 3 alt soru, 2. turda 1 alt soru
+    assert nodes == ["scope", "planner", *["searcher"] * 3, "reader", "critic",
                      "planner", "searcher", "reader", "critic", "writer"]
 
 
 def test_round_is_tracked():
     rounds = [(e.node, e.round) for e in _events() if e.kind == "node_finished"]
-    assert rounds[0] == ("planner", 1)
+    assert rounds[0] == ("scope", 0)
+    assert rounds[1] == ("planner", 1)
     assert ("critic", 1) in rounds and ("critic", 2) in rounds
     assert rounds[-1] == ("writer", 2)
 

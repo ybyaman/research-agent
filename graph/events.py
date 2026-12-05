@@ -13,7 +13,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from graph.state import Critique, Fact, NodeError, Plan, Report, Source
+from graph.state import Critique, Fact, NodeError, Plan, Report, ScopeCheck, Source
 
 EventKind = Literal["run_started", "node_finished", "node_error", "run_finished"]
 
@@ -22,7 +22,7 @@ class RunEvent(BaseModel):
     run_id: str
     seq: int = Field(description="Çalışma içinde 0'dan artan sıra numarası")
     kind: EventKind
-    node: str | None = None  # planner | searcher | reader | critic | writer
+    node: str | None = None  # scope | refuse | planner | searcher | reader | critic | writer
     round: int = 0
     elapsed: float = Field(description="Çalışma başından beri geçen saniye")
     message: str = Field(description="UI'da doğrudan gösterilebilecek Türkçe özet")
@@ -35,6 +35,17 @@ class RunEvent(BaseModel):
 # Node çıktılarını özetleyen fonksiyonlar: (output, ctx) -> (message, data)
 # ctx: çalışma boyunca biriken bağlam (ör. alt soru id -> metin)
 # --------------------------------------------------------------------------- #
+
+
+def summarize_scope(out: dict, ctx: dict) -> tuple[str, dict]:
+    check: ScopeCheck | None = out.get("scope")
+    if check is None or check.in_scope:
+        return "Soru araştırma kapsamında", check.model_dump() if check else {}
+    return f"Soru kapsam dışı: {check.reason or check.category}", check.model_dump()
+
+
+def summarize_refuse(out: dict, ctx: dict) -> tuple[str, dict]:
+    return "Kapsam dışı soru için açıklama yazıldı", {}
 
 
 def summarize_planner(out: dict, ctx: dict) -> tuple[str, dict]:
@@ -78,6 +89,8 @@ def summarize_writer(out: dict, ctx: dict) -> tuple[str, dict]:
 
 
 SUMMARIZERS = {
+    "scope": summarize_scope,
+    "refuse": summarize_refuse,
     "planner": summarize_planner,
     "searcher": summarize_searcher,
     "reader": summarize_reader,

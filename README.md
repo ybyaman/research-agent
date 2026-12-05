@@ -4,9 +4,10 @@ Kullanıcının sorusunu alt sorulara bölen, web ve akademik kaynaklarda arayan
 ve kaynak gösterimli rapor yazan, **lokal LLM (Ollama)** ile çalışan çok ajanlı araştırma asistanı.
 
 ```
-Soru → Planner → Searcher (paralel) → Reader → Critic ─┬─ yeterli → Writer → Rapor
-          ▲                                             │
-          └──────────── eksik var (en fazla MAX_ROUNDS) ┘
+Soru → Kapsam ─┬─ kapsam dışı → Ret raporu (araştırma yapılmaz)
+               └─ kapsam içi → Planner → Searcher (paralel) → Reader → Critic ─┬─ yeterli → Writer → Rapor
+                                  ▲                                             │
+                                  └──────────── eksik var (en fazla MAX_ROUNDS) ┘
 ```
 
 ## Kurulum

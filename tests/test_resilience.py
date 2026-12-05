@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from agents import critic, planner, reader, searcher, writer
+from agents import critic, planner, reader, scope, searcher, writer
 from graph.state import Plan
 from graph.workflow import build_graph, run_config
 
@@ -95,7 +95,7 @@ def test_empty_plan_skips_to_writer(monkeypatch):
     assert "bulgu bulunamadı" in final["report"].markdown
 
 
-@pytest.mark.parametrize("module", [planner, reader, critic, writer])
+@pytest.mark.parametrize("module", [scope, planner, reader, critic, writer])
 def test_every_node_failing_never_raises(monkeypatch, module):
     monkeypatch.setattr(module, "run", _boom)
     assert _run()["report"].markdown
