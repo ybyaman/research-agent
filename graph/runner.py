@@ -66,7 +66,7 @@ def stream_research(question: str) -> Iterator[RunEvent]:
     check = final.get("scope")
     yield emit(
         "run_finished",
-        "Araştırma tamamlandı" if report else "Araştırma rapor üretmeden bitti",
+        _finished_message(report is not None, check.in_scope if check else True),
         data={
             "report": report.model_dump() if report else None,
             "in_scope": check.in_scope if check else True,
@@ -78,6 +78,12 @@ def stream_research(question: str) -> Iterator[RunEvent]:
         },
         final_state=final,
     )
+
+
+def _finished_message(has_report: bool, in_scope: bool) -> str:
+    if not in_scope:
+        return "Soru kapsam dışı, araştırma yapılmadı"
+    return "Araştırma tamamlandı" if has_report else "Araştırma rapor üretmeden bitti"
 
 
 def run_research(question: str) -> ResearchState:
