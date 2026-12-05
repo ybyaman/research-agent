@@ -124,3 +124,81 @@ def test_unsupported_content_type_returns_empty(ctype):
 
     with _client(handler) as client:
         assert fetch.fetch_text("https://ornek.com/dosya", http=client) == ""
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://arxiv.org/abs/2005.11401",
+        "https://arxiv.org/pdf/2005.11401.pdf",
+        "https://en.wikipedia.org/wiki/Retrieval-augmented_generation",
+        "https://docs.python.org/3/library/urllib.parse.html",
+        "https://notyoutube.com/article",  # kısmi alan adı eşleşmesine düşmemeli
+        "https://ornek.com/sayfa?ref=video.mp4",  # query içindeki uzantı path değil
+    ],
+)
+def test_is_readable_allows_articles_and_pdfs(url):
+    assert fetch.is_readable(url) is True
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "https://m.youtube.com/shorts/abc",
+        "https://youtu.be/dQw4w9WgXcQ",
+        "https://vimeo.com/12345",
+        "https://www.tiktok.com/@user/video/1",
+        "https://www.instagram.com/p/abc/",
+        "https://x.com/user/status/123",
+        "https://twitter.com/user/status/123",
+        "https://www.linkedin.com/posts/abc",
+        "https://tr.pinterest.com/pin/123",
+        "https://open.spotify.com/episode/123",
+        "https://ornek.com/gorsel.PNG",
+        "https://ornek.com/video.mp4?download=1",
+        "https://ornek.com/arsiv.zip",
+        "",
+        "ftp://ornek.com/dosya",
+        "https:///sadece-yol",
+    ],
+)
+def test_is_readable_rejects_unreadable_urls(url):
+    assert fetch.is_readable(url) is False
+
+
+def test_fetch_text_skips_unreadable_url_without_request():
+    called = False
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        nonlocal called
+        called = True
+        return httpx.Response(200, text="ok")
+
+    with _client(handler) as client:
+        assert fetch.fetch_text("https://www.youtube.com/watch?v=123", http=client) == ""
+    assert not called
+
+
+def test_fetch_turkish_windows1254_without_charset_header_preserves_chars():
+    html_str = (
+        '<!DOCTYPE html><html lang="tr"><head>'
+        '<meta http-equiv="Content-Type" content="text/html; charset=windows-1254">'
+        "<title>Türkçe Makale</title></head><body><article>"
+        "<h1>Doğal Dil İşleme ve Küçük Modeller</h1>"
+        "<p>Günümüzde küçük dil modelleri çağdaş araştırma araçlarında yüksek doğruluk "
+        "sağlamakta ve Türkçe karakterleri (ğ, ş, ı, İ, ö, ü, ç) doğru işlemektedir. "
+        "Bağlam penceresi optimize edildiğinde uydurma oranı belirgin biçimde düşer.</p>"
+        "</article></body></html>"
+    )
+    raw = html_str.encode("cp1254")
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        # charset başlığı bilerek yok: trafilatura ham baytlardan cp1254'ü algılamalı
+        return httpx.Response(200, content=raw, headers={"Content-Type": "text/html"})
+
+    with _client(handler) as client:
+        text = fetch.fetch_text("https://ornek.com/cp1254", http=client)
+
+    assert "çağdaş araştırma" in text
+    assert "Türkçe karakterleri" in text
