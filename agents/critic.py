@@ -71,12 +71,12 @@ def run(state: ResearchState) -> dict:
             "critic",
             question=state["question"],
             coverage=_format_coverage(subs, facts),
-            max_gaps=str(settings.max_subquestions),
         ),
         schema=CriticAssessment,
         system=SYSTEM,
     )
     llm_critique = drop_restated_gaps(assessment.to_critique(), facts)
+    # Eksik sayısı sınırı promptta değil burada uygulanır (combine): model sınırı aşsa da sonuç tutarlı
     return {"critique": combine(llm_critique, uncovered, settings.max_subquestions)}
 
 
