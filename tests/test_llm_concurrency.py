@@ -120,3 +120,18 @@ def test_get_llm_is_a_singleton_across_threads(monkeypatch):
     with ThreadPoolExecutor(max_workers=8) as pool:
         instances = list(pool.map(lambda _: client_mod.get_llm(), range(16)))
     assert len({id(i) for i in instances}) == 1
+
+
+def test_embed_calls_are_counted_separately():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/embed":
+            return httpx.Response(200, json={"embeddings": [[0.1, 0.2]]})
+        return httpx.Response(200, json=OK)
+
+    http = httpx.Client(base_url="http://test", transport=httpx.MockTransport(handler))
+    llm = LLMClient(http=http, model="fake")
+    llm.chat("p")
+    llm.embed(["a"])
+    llm.embed(["b"])
+    stats = llm.stats_snapshot()
+    assert stats["calls"] == 1 and stats["embed_calls"] == 2

@@ -102,7 +102,8 @@ def _is_tracking(key: str) -> bool:
 def normalize_url(url: str) -> str:
     """Aynı sayfanın farklı yazımlarını tek bir anahtara indirger (karşılaştırma içindir)."""
     parts = urlsplit(url.strip())
-    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not _is_tracking(k)]
+    # Sıralı: ?a=1&b=2 ile ?b=2&a=1 aynı anahtarı verir
+    query = sorted((k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not _is_tracking(k))
     path = parts.path.rstrip("/") or "/"
     return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), path, urlencode(query), ""))
 
