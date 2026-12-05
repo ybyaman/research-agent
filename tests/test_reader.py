@@ -192,11 +192,12 @@ def test_long_text_uses_chunk_and_top_chunks_selection(real_mode, monkeypatch):
 
 
 def test_empty_claims_filtered_and_max_facts_per_source_capped(real_mode, monkeypatch):
-    many = [ExtractedFact(claim="   ", quote="boş", confidence=0.5)] + [
-        ExtractedFact(claim=f"Bulgu {i}", quote=f"alıntı {i}", confidence=0.7) for i in range(10)
+    many = [ExtractedFact(claim="   ", quote="doğru alıntı 0", confidence=0.5)] + [
+        ExtractedFact(claim=f"Bulgu {i}", quote=f"doğru alıntı {i}", confidence=0.7) for i in range(10)
     ]
     _use_llm(monkeypatch, ReaderOutput(facts=many))
-    monkeypatch.setattr(reader, "fetch_text", lambda url: "yeterli metin")
+    source_text = " ".join(f"doğru alıntı {i}." for i in range(10))
+    monkeypatch.setattr(reader, "fetch_text", lambda url: source_text)
 
     out = reader.run(_state([_source("https://cok.com/1")]))
     assert len(out["facts"]) == reader.MAX_FACTS_PER_SOURCE
@@ -234,3 +235,70 @@ def test_parallel_fetch_preserves_source_order(real_mode, monkeypatch):
     assert peak >= 2  # ThreadPoolExecutor gerçekten paralel çalıştı
     assert [f.claim for f in out["facts"]] == ["Birinci", "İkinci", "Üçüncü"]
     assert out["read_urls"] == ["https://u1.com", "https://u2.com", "https://u3.com"]
+
+
+@pytest.mark.parametrize(
+    "quote,source_text",
+    [
+        ("RAG improves accuracy by 42%", "Our RAG improves accuracy by 42% on small models."),
+        ("RAG\nimproves   accuracy", "Our RAG improves accuracy on small models."),
+        ("“RAG improves accuracy”", "Our RAG improves accuracy on small models."),
+        ("İSTANBUL verisi doğru", "Deneyde istanbul verisi doğru çıktı."),
+        ("7B-9B modelleri", "Bu çalışma 7B–9B modelleri üzerinde yapıldı."),
+    ],
+)
+def test_quote_in_text_accepts_verified_quotes(quote, source_text):
+    assert reader.quote_in_text(quote, source_text) is True
+
+
+@pytest.mark.parametrize(
+    "quote,source_text",
+    [
+        ("", "Herhangi bir kaynak metin."),
+        ("   ", "Herhangi bir kaynak metin."),
+        ("RAG", "RAG improves accuracy by 42%."),  # MIN_QUOTE_CHARS altında (çok kısa)
+        ("accuracy by 99%", "RAG improves accuracy by 42%."),  # uydurma rakam
+        ("tamamen uydurma bir cümle", "Kaynak metinde böyle bir ifade yok."),
+    ],
+)
+def test_quote_in_text_rejects_missing_or_trivial_quotes(quote, source_text):
+    assert reader.quote_in_text(quote, source_text) is False
+
+
+def test_reader_drops_facts_whose_quote_is_not_in_source_text(real_mode, monkeypatch):
+    _use_llm(
+        monkeypatch,
+        ReaderOutput(
+            facts=[
+                ExtractedFact(claim="Uydurma bulgu.", quote="models reach 99% accuracy", confidence=0.9),
+                ExtractedFact(claim="Alıntısız bulgu.", quote="", confidence=0.8),
+                ExtractedFact(claim="Gerçek bulgu.", quote="reduces hallucinations by 42%", confidence=0.85),
+            ]
+        ),
+    )
+    monkeypatch.setattr(
+        reader,
+        "fetch_text",
+        lambda url: "Experiments show top-3 retrieval reduces hallucinations by 42% on 8B models.",
+    )
+
+    out = reader.run(_state([_source("https://kaynak.com/1")]))
+    assert [f.claim for f in out["facts"]] == ["Gerçek bulgu."]
+    assert out["read_urls"] == ["https://kaynak.com/1"]
+
+
+def test_unverified_facts_do_not_consume_max_facts_cap(real_mode, monkeypatch):
+    fake_facts = [
+        ExtractedFact(claim="Uydurma 1", quote="kaynakta olmayan ifade 1", confidence=0.9),
+        ExtractedFact(claim="Uydurma 2", quote="kaynakta olmayan ifade 2", confidence=0.9),
+    ] + [
+        ExtractedFact(claim=f"Gerçek {i}", quote=f"doğrulanmış ifade {i}", confidence=0.8)
+        for i in range(reader.MAX_FACTS_PER_SOURCE + 2)
+    ]
+    _use_llm(monkeypatch, ReaderOutput(facts=fake_facts))
+    source_text = " ".join(f"doğrulanmış ifade {i}." for i in range(reader.MAX_FACTS_PER_SOURCE + 2))
+    monkeypatch.setattr(reader, "fetch_text", lambda url: source_text)
+
+    out = reader.run(_state([_source("https://kaynak.com/2")]))
+    assert len(out["facts"]) == reader.MAX_FACTS_PER_SOURCE
+    assert [f.claim for f in out["facts"]] == [f"Gerçek {i}" for i in range(reader.MAX_FACTS_PER_SOURCE)]

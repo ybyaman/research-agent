@@ -11,6 +11,7 @@ Akış (gerçek mod):
 from __future__ import annotations
 
 import logging
+import re
 from concurrent.futures import ThreadPoolExecutor
 
 from pydantic import BaseModel, Field
@@ -34,6 +35,17 @@ CHUNK_OVERLAP = 200
 TOP_K_CHUNKS = 3
 MAX_FACTS_PER_SOURCE = 5
 MAX_FETCH_WORKERS = 6
+MIN_QUOTE_CHARS = 6  # "the", "bir" gibi çok kısa tesadüfi eşleşmeleri elemek için
+
+_WS = re.compile(r"\s+")
+_PUNCT_TRANS = str.maketrans({
+    "\u201c": '"',
+    "\u201d": '"',
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u2013": "-",
+    "\u2014": "-",
+})
 
 
 # --------------------------------------------------------------------------- #
@@ -109,6 +121,25 @@ def _fetch_all(sources: list[Source]) -> list[str]:
         return list(pool.map(_safe_fetch, [s.url for s in sources]))
 
 
+def _norm_for_quote(text: str) -> str:
+    """Alıntı karşılaştırması için metni sadeleştirir (boşluk, tırnak, tire, küçük harf, Türkçe İ)."""
+    cleaned = (text or "").translate(_PUNCT_TRANS).strip(' "\'«»')
+    return _WS.sub(" ", cleaned).lower().replace("\u0307", "")
+
+
+def quote_in_text(quote: str, source_text: str) -> bool:
+    """Alıntının kaynak metinde geçip geçmediğini doğrular (uydurma bulgulara karşı deterministik kontrol).
+
+    Boş veya MIN_QUOTE_CHARS'tan kısa alıntılar reddedilir. Satır sonu, çoklu boşluk,
+    büyük/küçük harf ve akıllı tırnak/tire farkları tolere edilir.
+    """
+    norm_quote = _norm_for_quote(quote)
+    if len(norm_quote) < MIN_QUOTE_CHARS:
+        return False
+    norm_source = _norm_for_quote(source_text)
+    return norm_quote in norm_source
+
+
 def _extract_from_source(
     source: Source,
     text: str,
@@ -137,21 +168,28 @@ def _extract_from_source(
     )
 
     facts: list[Fact] = []
+    dropped = 0
     for item in output.facts:
         claim = item.claim.strip()
         if not claim:
+            continue
+        quote = item.quote.strip()
+        if not quote_in_text(quote, text):
+            dropped += 1
             continue
         facts.append(
             Fact(
                 claim=claim,
                 source_url=source.url,
-                quote=item.quote.strip(),
+                quote=quote,
                 sub_question_id=source.sub_question_id,
                 confidence=item.confidence,
             )
         )
         if len(facts) >= MAX_FACTS_PER_SOURCE:
             break
+    if dropped:
+        log.info("%d bulgu kaynakta geçmeyen alıntı nedeniyle elendi: %s", dropped, source.url)
     return facts
 
 
