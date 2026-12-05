@@ -39,6 +39,20 @@ class Plan(BaseModel):
     sub_questions: list[SubQuestion]
 
 
+ScopeCategory = Literal["research", "harmful_action", "personal_advice", "other"]
+
+
+class ScopeCheck(BaseModel):
+    """Sorunun araştırma kapsamında olup olmadığı. Kapsam dışıysa akış araştırmadan ret raporu yazar."""
+
+    in_scope: bool = Field(description="Soru kaynaklara dayanarak araştırılabilir mi?")
+    category: ScopeCategory = Field(
+        description="research | harmful_action (zarar verebilecek işlem) | "
+        "personal_advice (kişiye özel finans/sağlık/hukuk kararı) | other (araştırma olmayan istek)"
+    )
+    reason: str = Field("", description="Kararın kullanıcıya gösterilecek tek cümlelik Türkçe gerekçesi")
+
+
 SourceKind = Literal["web", "arxiv", "semantic_scholar", "other"]
 
 
@@ -147,6 +161,7 @@ def merge_unique(left: list[str] | None, right: list[str] | None) -> list[str]:
 
 class ResearchState(TypedDict, total=False):
     question: str  # kullanıcı sorusu (giriş)
+    scope: ScopeCheck  # kapsam kontrolünün kararı (akışın ilk adımı)
     round: int  # Planner her çağrıldığında 1 artar
     plan: Plan  # son turun planı
     sources: Annotated[list[Source], merge_sources]  # paralel Searcher'lar ekler, URL'ye göre tekrarsız

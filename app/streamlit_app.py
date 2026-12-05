@@ -15,8 +15,8 @@ from graph.events import RunEvent  # noqa: E402
 from graph.runner import stream_research  # noqa: E402
 from graph.state import Report  # noqa: E402
 
-NODE_LABELS = {"planner": "Planner", "searcher": "Searcher", "reader": "Reader",
-               "critic": "Critic", "writer": "Writer"}
+NODE_LABELS = {"scope": "Kapsam kontrolü", "refuse": "Kapsam dışı", "planner": "Planner",
+               "searcher": "Searcher", "reader": "Reader", "critic": "Critic", "writer": "Writer"}
 
 NODE_PROGRESS = {"planner": 1, "searcher": 2, "reader": 3, "critic": 4, "writer": 5}
 
