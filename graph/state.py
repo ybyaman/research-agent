@@ -23,7 +23,16 @@ from pydantic import BaseModel, Field
 
 class SubQuestion(BaseModel):
     id: str = Field(description="Kısa kimlik, örn. 'r1q1' (tur + sıra)")
-    text: str = Field(description="Tek başına aranabilir alt soru")
+    text: str = Field(description="Tek başına aranabilir alt soru (Türkçe, kullanıcıya gösterilir)")
+    query_en: str = Field(
+        default="",
+        description="İngilizce, kısa, anahtar kelime odaklı arama sorgusu (akademik indeksler için)",
+    )
+
+    @property
+    def search_query(self) -> str:
+        """Aramada kullanılacak sorgu: query_en doluysa o, değilse text."""
+        return self.query_en.strip() or self.text
 
 
 class Plan(BaseModel):

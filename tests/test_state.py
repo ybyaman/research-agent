@@ -1,7 +1,9 @@
 from agents import searcher
 from graph.state import (
     NodeError,
+    Plan,
     Source,
+    SubQuestion,
     merge_sources,
     merge_unique,
     normalize_url,
@@ -62,3 +64,18 @@ def test_parallel_searchers_returning_same_url_are_deduped(monkeypatch):
 def test_errors_field_accumulates():
     e = NodeError(node="searcher", message="timeout", round=1, sub_question_id="r1q2")
     assert e.model_dump()["node"] == "searcher"
+
+
+def test_subquestion_search_query_prefers_query_en():
+    sq = SubQuestion(id="r1q1", text="RAG nedir", query_en="  retrieval augmented generation  ")
+    assert sq.search_query == "retrieval augmented generation"
+
+
+def test_subquestion_search_query_falls_back_to_text():
+    assert SubQuestion(id="r1q1", text="RAG nedir").search_query == "RAG nedir"
+    assert SubQuestion(id="r1q1", text="RAG nedir", query_en="   ").search_query == "RAG nedir"
+
+
+def test_plan_schema_exposes_query_en():
+    props = Plan.model_json_schema()["$defs"]["SubQuestion"]["properties"]
+    assert "query_en" in props
