@@ -63,11 +63,13 @@ def stream_research(question: str) -> Iterator[RunEvent]:
 
     llm_after = get_llm().stats_snapshot()
     report = final.get("report")
+    check = final.get("scope")
     yield emit(
         "run_finished",
         "Araştırma tamamlandı" if report else "Araştırma rapor üretmeden bitti",
         data={
             "report": report.model_dump() if report else None,
+            "in_scope": check.in_scope if check else True,
             "rounds": final.get("round", 0),
             "source_count": len(final.get("sources", [])),
             "fact_count": len(final.get("facts", [])),

@@ -11,7 +11,7 @@ from collections.abc import Callable
 from typing import Any
 
 from graph.report import basic_report
-from graph.state import Critique, NodeError, Plan, SubQuestion
+from graph.state import Critique, NodeError, Plan, Report, ScopeCheck, SubQuestion
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +43,18 @@ def guarded(name: str, fn: Node, fallback: Fallback) -> Node:
 # --------------------------------------------------------------------------- #
 # Node'a özel güvenli varsayılanlar
 # --------------------------------------------------------------------------- #
+
+
+def scope_fallback(state: dict) -> dict:
+    """Kapsam kontrolü yapılamazsa soru araştırılır: yanlışlıkla reddetmek daha kötü."""
+    return {"scope": ScopeCheck(in_scope=True, category="research", reason="")}
+
+
+def refuse_fallback(state: dict) -> dict:
+    q = state["question"]
+    return {
+        "report": Report(title=q, markdown=f"# {q}\n\n> Bu soru araştırma asistanının kapsamı dışında.", citations=[])
+    }
 
 
 def planner_fallback(state: dict) -> dict:
