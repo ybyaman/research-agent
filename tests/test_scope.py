@@ -102,4 +102,5 @@ def test_events_mark_out_of_scope(real_mode, monkeypatch):
     assert nodes == ["scope", "refuse"]
     assert evs[1].message == "Soru kapsam dışı: Kişisel yatırım kararı."
     assert evs[-1].data["in_scope"] is False
+    assert evs[-1].message == "Soru kapsam dışı, araştırma yapılmadı"
     assert "kapsamı dışında" in evs[-1].data["report"]["markdown"]

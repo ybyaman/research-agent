@@ -1,16 +1,199 @@
-"""Reader/Extractor (Rol B). Yeni kaynakları okur, kaynak bilgisiyle Fact çıkarır.
+"""Reader/Extractor (Rol B). Yeni kaynakları okur, kaynağa bağlı Fact listesi çıkarır.
 
-TODO(B): tools/fetch.py + tools/pdf.py ile metni çek, chunk'la, tools/embeddings.py ile
-alakalı parçaları seç, llm.structured ile Fact listesi çıkar.
+Akış (gerçek mod):
+    1. state["sources"] içinden state["read_urls"]'te olmayan yeni kaynakları seç.
+    2. Kaynak metinlerini ThreadPoolExecutor ile paralel indir (fetch_text).
+    3. Her kaynak için: chunk() -> top_chunks(alt soru, k=3) -> get_llm().structured(ReaderOutput).
+    4. source_url ve sub_question_id alanlarını kod doldurur (model değil).
+    5. Tekil kaynak hataları yakalanır (diğerleri kaybolmaz); okunamayan URL'ler de read_urls'e eklenir.
 """
 
-from graph.state import Fact, ResearchState
+from __future__ import annotations
+
+import logging
+import re
+from concurrent.futures import ThreadPoolExecutor
+
+from pydantic import BaseModel, Field
+
+from config import settings
+from graph.state import Fact, ResearchState, Source, SubQuestion
+from llm.client import get_llm
+from llm.prompts import render
+from tools.embeddings import chunk, top_chunks
+from tools.fetch import fetch_text
+
+log = logging.getLogger(__name__)
+
+SYSTEM = (
+    "Sen titiz bir araştırma okuyucususun. Yalnızca verilen metin parçalarındaki "
+    "doğrulanabilir bilgileri çıkarır, metinde olmayan hiçbir şeyi eklemezsin."
+)
+
+CHUNK_SIZE = 1200
+CHUNK_OVERLAP = 200
+TOP_K_CHUNKS = 3
+MAX_FACTS_PER_SOURCE = 5
+MAX_FETCH_WORKERS = 6
+MIN_QUOTE_CHARS = 6  # "the", "bir" gibi çok kısa tesadüfi eşleşmeleri elemek için
+
+_WS = re.compile(r"\s+")
+_PUNCT_TRANS = str.maketrans({
+    "\u201c": '"',
+    "\u201d": '"',
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u2013": "-",
+    "\u2014": "-",
+})
+
+
+# --------------------------------------------------------------------------- #
+# LLM'in doldurduğu iç şema (source_url ve sub_question_id'yi kod doldurur)
+# --------------------------------------------------------------------------- #
+
+
+class ExtractedFact(BaseModel):
+    claim: str = Field(description="Tek cümlelik somut Türkçe bulgu")
+    quote: str = Field("", description="İddiayı destekleyen, kaynak metinden birebir kısa alıntı")
+    confidence: float = Field(0.5, ge=0.0, le=1.0)
+
+
+class ReaderOutput(BaseModel):
+    facts: list[ExtractedFact] = Field(default_factory=list)
+
+
+# --------------------------------------------------------------------------- #
+# Ana node
+# --------------------------------------------------------------------------- #
 
 
 def run(state: ResearchState) -> dict:
     seen = set(state.get("read_urls", []))
     new_sources = [s for s in state.get("sources", []) if s.url not in seen]
+    if not new_sources:
+        return {"facts": [], "read_urls": []}
 
+    if settings.is_mock:
+        return _mock(new_sources)
+
+    plan = state.get("plan")
+    sq_map: dict[str, SubQuestion] = {
+        sq.id: sq for sq in (plan.sub_questions if plan else [])
+    }
+    fallback_q = state.get("question", "")
+
+    texts = _fetch_all(new_sources)
+
+    facts: list[Fact] = []
+    for source, text in zip(new_sources, texts, strict=True):
+        if not text:
+            continue
+        sq = sq_map.get(source.sub_question_id)
+        try:
+            facts.extend(_extract_from_source(source, text, sq, fallback_q))
+        except Exception as e:  # tek bir kaynağın LLM/embedding hatası diğerlerini düşürmesin
+            log.warning("Bulgu çıkarılamadı (%s: %s): %s", type(e).__name__, e, source.url)
+
+    # Okunamayanlar dahil tüm yeni URL'ler eklenir; yoksa sonraki turda tekrar denenirler.
+    return {"facts": facts, "read_urls": [s.url for s in new_sources]}
+
+
+# --------------------------------------------------------------------------- #
+# Yardımcılar
+# --------------------------------------------------------------------------- #
+
+
+def _safe_fetch(url: str) -> str:
+    try:
+        return fetch_text(url)
+    except Exception as e:
+        log.warning("Kaynak indirilemedi (%s: %s): %s", type(e).__name__, e, url)
+        return ""
+
+
+def _fetch_all(sources: list[Source]) -> list[str]:
+    """Kaynakları paralel indirir ve girdi sırasını koruyarak metin listesi döndürür."""
+    workers = min(MAX_FETCH_WORKERS, len(sources))
+    if workers <= 1:
+        return [_safe_fetch(s.url) for s in sources]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(_safe_fetch, [s.url for s in sources]))
+
+
+def _norm_for_quote(text: str) -> str:
+    """Alıntı karşılaştırması için metni sadeleştirir (boşluk, tırnak, tire, küçük harf, Türkçe İ)."""
+    cleaned = (text or "").translate(_PUNCT_TRANS).strip(' "\'«»')
+    return _WS.sub(" ", cleaned).lower().replace("\u0307", "")
+
+
+def quote_in_text(quote: str, source_text: str) -> bool:
+    """Alıntının kaynak metinde geçip geçmediğini doğrular (uydurma bulgulara karşı deterministik kontrol).
+
+    Boş veya MIN_QUOTE_CHARS'tan kısa alıntılar reddedilir. Satır sonu, çoklu boşluk,
+    büyük/küçük harf ve akıllı tırnak/tire farkları tolere edilir.
+    """
+    norm_quote = _norm_for_quote(quote)
+    if len(norm_quote) < MIN_QUOTE_CHARS:
+        return False
+    norm_source = _norm_for_quote(source_text)
+    return norm_quote in norm_source
+
+
+def _extract_from_source(
+    source: Source,
+    text: str,
+    sq: SubQuestion | None,
+    fallback_question: str,
+) -> list[Fact]:
+    sub_question_text = sq.text if sq else fallback_question
+    embed_query = f"{sq.text} — {sq.query_en}" if (sq and sq.query_en) else sub_question_text
+
+    chunks = chunk(text, size=CHUNK_SIZE, overlap=CHUNK_OVERLAP)
+    if not chunks:
+        return []
+    selected = top_chunks(embed_query, chunks, k=TOP_K_CHUNKS)
+    joined = "\n\n---\n\n".join(selected)
+
+    output = get_llm().structured(
+        render(
+            "reader",
+            sub_question=sub_question_text,
+            url=source.url,
+            chunks=joined,
+            max_facts=str(MAX_FACTS_PER_SOURCE),
+        ),
+        schema=ReaderOutput,
+        system=SYSTEM,
+    )
+
+    facts: list[Fact] = []
+    dropped = 0
+    for item in output.facts:
+        claim = item.claim.strip()
+        if not claim:
+            continue
+        quote = item.quote.strip()
+        if not quote_in_text(quote, text):
+            dropped += 1
+            continue
+        facts.append(
+            Fact(
+                claim=claim,
+                source_url=source.url,
+                quote=quote,
+                sub_question_id=source.sub_question_id,
+                confidence=item.confidence,
+            )
+        )
+        if len(facts) >= MAX_FACTS_PER_SOURCE:
+            break
+    if dropped:
+        log.info("%d bulgu kaynakta geçmeyen alıntı nedeniyle elendi: %s", dropped, source.url)
+    return facts
+
+
+def _mock(new_sources: list[Source]) -> dict:
     facts = [
         Fact(
             claim=f"{s.title} kaynağına göre örnek bir bulgu.",
