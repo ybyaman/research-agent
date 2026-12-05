@@ -17,6 +17,7 @@ def test_event_order_and_sequence():
     assert [e.seq for e in evs] == list(range(len(evs)))
     assert all(a.elapsed <= b.elapsed for a, b in pairwise(evs))
     assert len({e.run_id for e in evs}) == 1
+    assert evs[-1].message == "Araştırma tamamlandı"
 
     nodes = [e.node for e in evs if e.kind == "node_finished"]
     # Mock: önce kapsam kontrolü, 1. turda 3 alt soru, 2. turda 1 alt soru
