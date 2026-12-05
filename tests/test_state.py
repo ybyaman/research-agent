@@ -19,6 +19,10 @@ def test_normalize_url_strips_noise():
     assert a == b
 
 
+def test_normalize_url_ignores_param_order():
+    assert normalize_url("https://x.com/a?a=1&b=2") == normalize_url("https://x.com/a?b=2&a=1")
+
+
 def test_normalize_url_keeps_real_params():
     assert normalize_url("https://x.com/a?refresh=1") != normalize_url("https://x.com/a")
     assert normalize_url("https://x.com/a?id=1") != normalize_url("https://x.com/a?id=2")
