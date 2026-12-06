@@ -1,3 +1,5 @@
+import pytest
+
 from agents import searcher
 from graph.state import (
     NodeError,
@@ -23,6 +25,31 @@ def test_normalize_url_strips_noise():
 
 def test_normalize_url_ignores_param_order():
     assert normalize_url("https://x.com/a?a=1&b=2") == normalize_url("https://x.com/a?b=2&a=1")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://arxiv.org/abs/2510.11394",
+        "https://arxiv.org/abs/2510.11394v2",
+        "https://arxiv.org/pdf/2510.11394",
+        "https://arxiv.org/pdf/2510.11394v1.pdf",
+        "https://arxiv.org/html/2510.11394v1",
+        "http://export.arxiv.org/abs/2510.11394",
+        "https://ar5iv.labs.arxiv.org/html/2510.11394",
+        "https://www.alphaxiv.org/abs/2510.11394v1",
+        "https://www.alphaxiv.org/overview/2510.11394",
+    ],
+)
+def test_normalize_url_collapses_arxiv_variants(url):
+    assert normalize_url(url) == "arxiv:2510.11394"
+
+
+def test_normalize_url_arxiv_old_ids_and_non_papers():
+    assert normalize_url("https://arxiv.org/abs/hep-th/9901001v3") == "arxiv:hep-th/9901001"
+    assert normalize_url("https://arxiv.org/abs/2510.11394") != normalize_url("https://arxiv.org/abs/2510.11395")
+    assert normalize_url("https://arxiv.org/list/cs.CL/recent").startswith("https://")
+    assert normalize_url("https://example.com/abs/2510.11394").startswith("https://")
 
 
 def test_normalize_url_keeps_real_params():
