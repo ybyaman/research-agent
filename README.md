@@ -49,6 +49,13 @@ OLLAMA_HOST=0.0.0.0:11434 OLLAMA_NUM_PARALLEL=2 ollama serve
 
 macOS'taki Ollama uygulaması için bunun yerine
 `launchctl setenv OLLAMA_HOST 0.0.0.0:11434` ve `launchctl setenv OLLAMA_NUM_PARALLEL 2` yazıp uygulamayı yeniden başlat.
+Bu ayarlar yeniden başlatmada kaybolur. Kalıcı olması için oturum açılınca ayarları verip Ollama'yı
+yeniden başlatan başlangıç dosyasını kur (kaldırma komutları dosyanın içinde):
+
+```bash
+cp scripts/macos/com.researchagent.ollama-env.plist ~/Library/LaunchAgents/
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.researchagent.ollama-env.plist
+```
 
 Windows'ta (PowerShell) değişkenleri kalıcı olarak ayarla, Ollama'yı görev çubuğundan kapatıp yeniden aç:
 
@@ -79,6 +86,35 @@ python -m graph.runner "Sorun buraya"    # terminalden, adımlarıyla
 streamlit run app/streamlit_app.py       # arayüz
 python -m eval.run_eval                  # test seti
 ```
+
+## Demo günü
+
+Bir soru gerçek modda 7–13 dakika sürer; vitrin soruları önceden önbelleğe alınır.
+
+**Bir gün önce**
+
+1. Vitrin sorularını demo makinesinde `SEARCH_CACHE=on` ile bir kez çalıştır; aramalar `.cache/` altına yazılır.
+2. Aynı soruları `SEARCH_CACHE=offline` ile tekrar çalıştır. Planner aynı sorguları üretir (`temperature` 0), aramalar önbellekten gelir.
+   Reader sayfaları hâlâ internetten indirir; tamamen ağsız demo için sayfa önbelleği gerekir.
+3. Başarılı raporları `.md` olarak kaydet: canlı demo aksarsa bunları gösterirsin.
+4. Kontroller: `python -m tools.cache stats` (kayıtlar orada mı), `.env`'de `TAVILY_API_KEY` ve `SEMANTIC_SCHOLAR_API_KEY` dolu mu.
+
+**Demo başlamadan 15 dakika önce**
+
+1. Ollama sunucusu açık mı: `python -m llm.doctor`. Ortak sunucu kullanılıyorsa sunucu ve istemci aynı ağda olmalı.
+2. `.env`: `LLM_MODE=real`, doğru `OLLAMA_HOST`, `LLM_MAX_PARALLEL` sunucudaki `OLLAMA_NUM_PARALLEL` ile aynı.
+   İnternet güvenilmezse `SEARCH_CACHE=offline`.
+3. Modeli ısıt: kısa bir soruyu bir kez çalıştır, ilk yükleme demo sırasında olmasın.
+4. `streamlit run app/streamlit_app.py` ile arayüzü aç; başka yoğun uygulamaları kapat.
+
+**Bir şey ters giderse**
+
+| Belirti | Ne yap |
+| --- | --- |
+| `llm.doctor` sunucuya ulaşamıyor | Sunucu makinede Ollama açık mı, aynı ağda mısınız; olmuyorsa demo makinesinin kendi Ollama'sına geç (`OLLAMA_HOST=http://localhost:11434`). |
+| Arama kaynak bulamıyor | `SEARCH_CACHE=offline` ile önbellekteki vitrin sorularına dön. |
+| Akış çok uzun sürüyor | `MAX_ROUNDS=1` ile tek tura indir. |
+| Hiçbiri olmuyor | Kaydedilmiş raporları göster; akışı `LLM_MODE=mock` ile arayüzde canlı göster. |
 
 ## UI ve eval için event API
 
@@ -121,3 +157,25 @@ Akış `graph.runner.stream_research(question)` ile adım adım izlenir; her ad�
 
 - `main` korunur; herkes `rol/<kisa-aciklama>` branch'inde çalışır ve PR açar, A inceler.
 - PR'lar `pytest`'ten geçmeli (mock mod, Ollama gerekmez).
+
+### PDF raporu (Rol C → E)
+
+`graph.pdf_export.markdown_to_pdf(markdown: str) -> bytes` raporu A4 PDF'e dönüştürür;
+LLM veya ağ bağlantısı gerektirmez. Türkçe metin, başlık, liste, tablo ve HTTP(S)
+kaynak bağlantılarını destekler. Kaynakça numaraları atlamalı olsa bile korunur.
+Uzak görseller yüklenmez; görsel yerine alternatif metin gösterilir.
+
+Streamlit entegrasyonu (Rol E):
+
+```python
+from graph.pdf_export import markdown_to_pdf
+
+st.download_button(
+    "Raporu indir (.pdf)",
+    data=markdown_to_pdf(report.markdown),
+    file_name="rapor.pdf",
+    mime="application/pdf",
+)
+```
+
+Güncel bağımlılıkları `uv pip install -e ".[dev,reader,search]"` ile kurun.

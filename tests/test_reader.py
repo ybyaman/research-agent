@@ -302,3 +302,73 @@ def test_unverified_facts_do_not_consume_max_facts_cap(real_mode, monkeypatch):
     out = reader.run(_state([_source("https://kaynak.com/2")]))
     assert len(out["facts"]) == reader.MAX_FACTS_PER_SOURCE
     assert [f.claim for f in out["facts"]] == [f"Gerçek {i}" for i in range(reader.MAX_FACTS_PER_SOURCE)]
+
+
+def test_parallel_extraction_uses_llm_max_parallel_and_preserves_order(monkeypatch):
+    monkeypatch.setattr(
+        reader,
+        "settings",
+        dataclasses.replace(settings, llm_mode="real", llm_max_parallel=2),
+    )
+
+    active = 0
+    peak = 0
+    lock = threading.Lock()
+
+    class SlowLLM(FakeLLM):
+        def structured(self, prompt: str, schema: type, system: str = ""):
+            nonlocal active, peak
+            with lock:
+                active += 1
+                peak = max(peak, active)
+            time.sleep(0.05)
+            with lock:
+                active -= 1
+            return super().structured(prompt, schema, system)
+
+    slow = SlowLLM(
+        {
+            "u1": ReaderOutput(facts=[ExtractedFact(claim="Birinci", quote="Metin https://u1.com")]),
+            "u2": ReaderOutput(facts=[ExtractedFact(claim="İkinci", quote="Metin https://u2.com")]),
+            "u3": ReaderOutput(facts=[ExtractedFact(claim="Üçüncü", quote="Metin https://u3.com")]),
+        }
+    )
+    monkeypatch.setattr(reader, "get_llm", lambda: slow)
+    monkeypatch.setattr(embeddings, "get_llm", lambda: slow)
+    monkeypatch.setattr(reader, "fetch_text", lambda url: f"Metin {url}")
+
+    sources = [_source("https://u1.com"), _source("https://u2.com"), _source("https://u3.com")]
+    out = reader.run(_state(sources))
+
+    assert peak == 2  # LLM_MAX_PARALLEL=2 ile eşzamanlı çalıştı ve sınırı aşmadı
+    assert [f.claim for f in out["facts"]] == ["Birinci", "İkinci", "Üçüncü"]
+
+
+def test_reader_respects_reader_top_chunks_setting(monkeypatch):
+    monkeypatch.setattr(
+        reader,
+        "settings",
+        dataclasses.replace(settings, llm_mode="real", reader_top_chunks=2),
+    )
+    fake = _use_llm(
+        monkeypatch,
+        ReaderOutput(facts=[ExtractedFact(claim="Bulgu.", quote="ANAHTAR veri", confidence=0.9)]),
+    )
+    filler = "dolgu metni " * 150
+    long_text = f"{filler} {filler} ANAHTAR veri burada {filler} {filler} {filler}"
+    monkeypatch.setattr(reader, "fetch_text", lambda url: long_text)
+
+    reader.run(_state([_source("https://uzun.com/1")]))
+    # 2 parça seçildiğinde arada yalnızca 1 kez "---" ayırıcı olur
+    assert fake.prompts[0].count("\n\n---\n\n") == 1
+
+
+def test_reader_prompt_includes_no_overgeneralization_rule_and_example(real_mode, monkeypatch):
+    fake = _use_llm(monkeypatch, ReaderOutput())
+    monkeypatch.setattr(reader, "fetch_text", lambda url: "Sample text about RAG citation verification.")
+
+    reader.run(_state([_source("https://ornek.com/1")]))
+    prompt = fake.prompts[0]
+    assert "doğrudan söylediğinden fazlasını iddia etmemeli" in prompt
+    assert "Yanlış `claim`" in prompt
+    assert "Doğru `claim`" in prompt

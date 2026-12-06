@@ -105,6 +105,45 @@ def test_same_arxiv_paper_counts_once(providers):
     assert [s.url for s in out] == ["https://arxiv.org/pdf/2510.11394", "https://a.com/1"]
 
 
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.bing.com/aclick?ld=e8Jk&u=aHR0cHM",
+        "https://duckduckgo.com/y.js?ad_provider=bingv7aa&u3=x",
+        "https://www.google.com/aclk?sa=l&ai=x",
+        "https://www.googleadservices.com/pagead/aclk?sa=L",
+        "https://ad.doubleclick.net/ddm/clk/1",
+    ],
+)
+def test_ad_urls_are_detected(url):
+    assert search.is_ad_url(url)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.bing.com/search?q=rag",
+        "https://duckduckgo.com/?q=rag",
+        "https://arxiv.org/abs/2005.11401",
+        "https://blog.example.com/aclick-nedir",
+        "",
+    ],
+)
+def test_normal_urls_are_not_ads(url):
+    assert not search.is_ad_url(url)
+
+
+def test_ad_results_are_dropped_and_k_still_filled(providers):
+    hits = [
+        {"href": "https://www.bing.com/aclick?ld=x", "title": "Reklam"},
+        {"href": "https://a.com/1"},
+        {"href": "https://b.com/2"},
+    ]
+    providers(ddg=hits, key="")
+    out = search.web_search("q", "r1q1", k=2)
+    assert [s.url for s in out] == ["https://a.com/1", "https://b.com/2"]
+
+
 def test_fetches_extra_so_filtering_still_fills_k(providers):
     hits = [{"url": "ftp://x"}, {"url": "https://a.com/1"}, {"url": "https://a.com/1/"},
             {"url": "https://b.com/2"}, {"url": "https://c.com/3"}]
