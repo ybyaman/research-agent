@@ -72,7 +72,7 @@ def _ddg_search(query: str, k: int) -> list[dict]:
 
 S2_URL = "https://api.semanticscholar.org/graph/v1/paper/search"
 S2_FIELDS = "title,abstract,url,year,authors,externalIds,openAccessPdf,tldr,citationCount"
-S2_RETRIES = 2  # 429'da kaç kez daha denenir
+S2_RETRIES = 3  # 429'da kaç kez daha denenir (anahtarla bile sık 429 dönüyor; beklemeler 1.5, 3, 6 sn)
 S2_BACKOFF = 1.5  # saniye; her denemede ikiye katlanır
 S2_MIN_INTERVAL = 1.1  # saniye; anahtarlı kullanımda izin verilen hız saniyede 1 istek
 
