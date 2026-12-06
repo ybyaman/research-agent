@@ -121,3 +121,25 @@ Akış `graph.runner.stream_research(question)` ile adım adım izlenir; her ad�
 
 - `main` korunur; herkes `rol/<kisa-aciklama>` branch'inde çalışır ve PR açar, A inceler.
 - PR'lar `pytest`'ten geçmeli (mock mod, Ollama gerekmez).
+
+### PDF raporu (Rol C → E)
+
+`graph.pdf_export.markdown_to_pdf(markdown: str) -> bytes` raporu A4 PDF'e dönüştürür;
+LLM veya ağ bağlantısı gerektirmez. Türkçe metin, başlık, liste, tablo ve HTTP(S)
+kaynak bağlantılarını destekler. Kaynakça numaraları atlamalı olsa bile korunur.
+Uzak görseller yüklenmez; görsel yerine alternatif metin gösterilir.
+
+Streamlit entegrasyonu (Rol E):
+
+```python
+from graph.pdf_export import markdown_to_pdf
+
+st.download_button(
+    "Raporu indir (.pdf)",
+    data=markdown_to_pdf(report.markdown),
+    file_name="rapor.pdf",
+    mime="application/pdf",
+)
+```
+
+Güncel bağımlılıkları `uv pip install -e ".[dev,reader,search]"` ile kurun.
