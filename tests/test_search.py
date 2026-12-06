@@ -92,6 +92,19 @@ def test_results_are_cleaned_deduped_and_capped(providers):
     assert out[1].title == "https://b.com/1" and out[1].snippet == ""
 
 
+def test_same_arxiv_paper_counts_once(providers):
+    hits = [
+        {"url": "https://arxiv.org/pdf/2510.11394"},
+        {"url": "https://arxiv.org/html/2510.11394v1"},
+        {"url": "https://ar5iv.labs.arxiv.org/html/2510.11394"},
+        {"url": "https://www.alphaxiv.org/abs/2510.11394v1"},
+        {"url": "https://a.com/1"},
+    ]
+    providers(tavily=hits)
+    out = search.web_search("q", "r1q1", k=2)
+    assert [s.url for s in out] == ["https://arxiv.org/pdf/2510.11394", "https://a.com/1"]
+
+
 def test_fetches_extra_so_filtering_still_fills_k(providers):
     hits = [{"url": "ftp://x"}, {"url": "https://a.com/1"}, {"url": "https://a.com/1/"},
             {"url": "https://b.com/2"}, {"url": "https://c.com/3"}]

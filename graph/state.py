@@ -11,6 +11,7 @@ ve state'in yalnızca değiştirdiği alanları döndürür.
 from __future__ import annotations
 
 import operator
+import re
 from typing import Annotated, Literal, TypedDict
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -122,9 +123,34 @@ def _is_tracking(key: str) -> bool:
     return key.startswith("utm_") or key in _TRACKING_PARAMS
 
 
+# arXiv makalesinin aynası ve görünümleri (abs, pdf, html, ar5iv, alphaxiv) tek makaledir.
+_ARXIV_HOSTS = {"arxiv.org", "export.arxiv.org", "ar5iv.org", "ar5iv.labs.arxiv.org", "alphaxiv.org"}
+_ARXIV_PATH = re.compile(
+    r"^/(?:abs|pdf|html|overview)/"
+    r"(?P<id>\d{4}\.\d{4,5}|[a-z][a-z.-]*/\d{7})"  # yeni (2005.11401) ve eski (hep-th/9901001) biçim
+    r"(?:v\d+)?(?:\.pdf)?/?$",
+    re.IGNORECASE,
+)
+
+
+def _arxiv_key(host: str, path: str) -> str | None:
+    host = host.removeprefix("www.")
+    if host not in _ARXIV_HOSTS:
+        return None
+    m = _ARXIV_PATH.match(path)
+    return f"arxiv:{m.group('id').lower()}" if m else None
+
+
 def normalize_url(url: str) -> str:
-    """Aynı sayfanın farklı yazımlarını tek bir anahtara indirger (karşılaştırma içindir)."""
+    """Aynı sayfanın farklı yazımlarını tek bir anahtara indirger (karşılaştırma içindir).
+
+    arXiv makaleleri sürüm ve görünümden bağımsız olarak "arxiv:<kimlik>" anahtarına iner.
+    Dönen değer adres olarak kullanılmaz, yalnızca karşılaştırılır.
+    """
     parts = urlsplit(url.strip())
+    arxiv = _arxiv_key((parts.hostname or "").lower(), parts.path)
+    if arxiv:
+        return arxiv
     # Sıralı: ?a=1&b=2 ile ?b=2&a=1 aynı anahtarı verir
     query = sorted((k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not _is_tracking(k))
     path = parts.path.rstrip("/") or "/"
