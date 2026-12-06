@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  research-agent ortak Ollama sunucusu: oturum açılınca ağ ayarlarını verir ve Ollama'yı bu ayarlarla
+  yeniden başlatır.
+  Kurmak için:
+    cp scripts/macos/com.researchagent.ollama-env.plist ~/Library/LaunchAgents/
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.researchagent.ollama-env.plist
+  Kaldırmak için:
+    launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.researchagent.ollama-env.plist
+    rm ~/Library/LaunchAgents/com.researchagent.ollama-env.plist
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.researchagent.ollama-env</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/sh</string>
+        <string>-c</string>
+        <string>/bin/launchctl setenv OLLAMA_HOST 0.0.0.0:11434; /bin/launchctl setenv OLLAMA_NUM_PARALLEL 2; /usr/bin/pkill -x Ollama; /usr/bin/pkill -f 'Ollama.app/Contents/Resources/ollama serve'; /bin/sleep 3; /usr/bin/open -a Ollama</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StandardErrorPath</key>
+    <string>/tmp/com.researchagent.ollama-env.err</string>
+</dict>
+</plist>

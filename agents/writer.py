@@ -17,6 +17,30 @@ _CITATION = re.compile(r"\[([0-9]+)\]")
 _SOURCE_HEADING = re.compile(r"^\s*#{1,6}\s+(?:kaynaklar|kaynakça|references|sources)\s*:?\s*$", re.I | re.M)
 
 
+def _normalize_body_headings(body: str) -> str:
+    """Rapor başlığını kod üretir; gövdede ikinci H1 bırakma."""
+    lines = body.strip().splitlines()
+    result: list[str] = []
+    fence: tuple[str, int] | None = None
+    for line in lines:
+        marker = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+        if marker:
+            token, rest = marker.groups()
+            if fence is None:
+                fence = (token[0], len(token))
+            elif token[0] == fence[0] and len(token) >= fence[1] and not rest.strip():
+                fence = None
+            result.append(line)
+            continue
+        heading = re.match(r"^ {0,3}#(?:[ \t]+|$)", line) if fence is None else None
+        if heading:
+            if not any(item.strip() for item in result) and not _CITATION.search(line):
+                continue  # Modelin gövde başına eklediği gereksiz ana başlık.
+            line = "## " + line[heading.end():]
+        result.append(line)
+    return "\n".join(result).strip()
+
+
 class WriterOutput(BaseModel):
     body: str = Field(description="Kaynakça içermeyen, [n] atıflı Türkçe Markdown rapor gövdesi")
 
@@ -62,7 +86,7 @@ def run(state: ResearchState) -> dict:
     result = get_llm().structured(
         render("writer", question=question, facts="\n".join(lines)), schema=WriterOutput,
     )
-    body = _SOURCE_HEADING.split(result.body, maxsplit=1)[0].strip()
+    body = _normalize_body_headings(_SOURCE_HEADING.split(result.body, maxsplit=1)[0])
     valid = {str(n) for n in numbers.values()}
     used: set[int] = set()
 
