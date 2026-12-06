@@ -3,7 +3,8 @@
 Akış (gerçek mod):
     1. state["sources"] içinden state["read_urls"]'te olmayan yeni kaynakları seç.
     2. Kaynak metinlerini ThreadPoolExecutor ile paralel indir (fetch_text).
-    3. Her kaynak için: chunk() -> top_chunks(alt soru, k=3) -> get_llm().structured(ReaderOutput).
+    3. İndirilen kaynakları LLM_MAX_PARALLEL kadar paralel işçiyle işle:
+       chunk() -> top_chunks(alt soru, k=READER_TOP_CHUNKS) -> get_llm().structured(ReaderOutput).
     4. source_url ve sub_question_id alanlarını kod doldurur (model değil).
     5. Tekil kaynak hataları yakalanır (diğerleri kaybolmaz); okunamayan URL'ler de read_urls'e eklenir.
 """
@@ -32,7 +33,6 @@ SYSTEM = (
 
 CHUNK_SIZE = 1200
 CHUNK_OVERLAP = 200
-TOP_K_CHUNKS = 3
 MAX_FACTS_PER_SOURCE = 5
 MAX_FETCH_WORKERS = 6
 MIN_QUOTE_CHARS = 6  # "the", "bir" gibi çok kısa tesadüfi eşleşmeleri elemek için
@@ -84,16 +84,8 @@ def run(state: ResearchState) -> dict:
     fallback_q = state.get("question", "")
 
     texts = _fetch_all(new_sources)
-
-    facts: list[Fact] = []
-    for source, text in zip(new_sources, texts, strict=True):
-        if not text:
-            continue
-        sq = sq_map.get(source.sub_question_id)
-        try:
-            facts.extend(_extract_from_source(source, text, sq, fallback_q))
-        except Exception as e:  # tek bir kaynağın LLM/embedding hatası diğerlerini düşürmesin
-            log.warning("Bulgu çıkarılamadı (%s: %s): %s", type(e).__name__, e, source.url)
+    items = [(source, text) for source, text in zip(new_sources, texts, strict=True) if text]
+    facts = _extract_all(items, sq_map, fallback_q)
 
     # Okunamayanlar dahil tüm yeni URL'ler eklenir; yoksa sonraki turda tekrar denenirler.
     return {"facts": facts, "read_urls": [s.url for s in new_sources]}
@@ -140,6 +132,46 @@ def quote_in_text(quote: str, source_text: str) -> bool:
     return norm_quote in norm_source
 
 
+def _safe_extract(
+    source: Source,
+    text: str,
+    sq: SubQuestion | None,
+    fallback_question: str,
+) -> list[Fact]:
+    try:
+        return _extract_from_source(source, text, sq, fallback_question)
+    except Exception as e:  # tek bir kaynağın LLM/embedding hatası diğerlerini düşürmesin
+        log.warning("Bulgu çıkarılamadı (%s: %s): %s", type(e).__name__, e, source.url)
+        return []
+
+
+def _extract_all(
+    items: list[tuple[Source, str]],
+    sq_map: dict[str, SubQuestion],
+    fallback_question: str,
+) -> list[Fact]:
+    """İndirilen kaynaklardan bulgu çıkarır; LLM_MAX_PARALLEL > 1 ise paralel çalışır, sırayı korur."""
+    if not items:
+        return []
+    workers = min(max(1, settings.llm_max_parallel), len(items))
+    if workers <= 1:
+        per_source = [
+            _safe_extract(src, text, sq_map.get(src.sub_question_id), fallback_question)
+            for src, text in items
+        ]
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            per_source = list(
+                pool.map(
+                    lambda pair: _safe_extract(
+                        pair[0], pair[1], sq_map.get(pair[0].sub_question_id), fallback_question
+                    ),
+                    items,
+                )
+            )
+    return [fact for batch in per_source for fact in batch]
+
+
 def _extract_from_source(
     source: Source,
     text: str,
@@ -152,7 +184,7 @@ def _extract_from_source(
     chunks = chunk(text, size=CHUNK_SIZE, overlap=CHUNK_OVERLAP)
     if not chunks:
         return []
-    selected = top_chunks(embed_query, chunks, k=TOP_K_CHUNKS)
+    selected = top_chunks(embed_query, chunks, k=max(1, settings.reader_top_chunks))
     joined = "\n\n---\n\n".join(selected)
 
     output = get_llm().structured(
