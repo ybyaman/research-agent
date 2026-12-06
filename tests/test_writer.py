@@ -1,0 +1,102 @@
+import dataclasses
+
+import pytest
+
+from agents import writer
+from config import settings
+from graph.state import Fact, Source
+from llm.client import LLMError
+
+
+class FakeLLM:
+    def __init__(self, answer):
+        self.answer = answer
+        self.prompts = []
+
+    def structured(self, prompt, schema, system=""):
+        self.prompts.append(prompt)
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return schema(body=self.answer)
+
+
+@pytest.fixture
+def real_mode(monkeypatch):
+    monkeypatch.setattr(writer, "settings", dataclasses.replace(settings, llm_mode="real"))
+
+
+def _use(monkeypatch, answer):
+    fake = FakeLLM(answer)
+    monkeypatch.setattr(writer, "get_llm", lambda: fake)
+    return fake
+
+
+def _state():
+    return {
+        "question": "Araştırma sorusu",
+        "facts": [Fact(claim=f"Bulgu {i}", source_url=f"https://example.com/{i}", sub_question_id=f"r{i}q1")
+                  for i in range(1, 4)],
+        "sources": [Source(url=f"https://example.com/{i}", title=f"Kaynak {i}", sub_question_id=f"r{i}q1")
+                    for i in range(1, 4)],
+    }
+
+
+def test_citations_are_numbered_and_only_used_are_listed(real_mode, monkeypatch):
+    fake = _use(monkeypatch, "Bir bulgu [1], diğer bulgu [3]. Hatalı [99].")
+    report = writer.run(_state())["report"]
+    assert [c.number for c in report.citations] == [1, 3]
+    assert report.citations[1].url == "https://example.com/3"
+    assert "[99]" not in report.markdown and "Kaynak 2" not in report.markdown
+    assert "[1] Bulgu 1" in fake.prompts[0] and "[3] Bulgu 3" in fake.prompts[0]
+
+
+def test_group_limits_and_earlier_rounds(real_mode, monkeypatch):
+    fake = _use(monkeypatch, "Bulgu [1].")
+    state = _state()
+    state["facts"].extend(Fact(claim=f"Ek {i}", source_url="https://example.com/1", sub_question_id="r1q1")
+                          for i in range(30))
+    writer.run(state)
+    prompt = fake.prompts[0]
+    assert prompt.count("- [1]") == writer.MAX_FACTS_PER_SUBQ
+    assert "Alt soru r1q1:" in prompt and "Alt soru r2q1:" in prompt
+    assert "Bulgu 2" in prompt
+
+
+def test_total_and_claim_limits():
+    facts = [Fact(claim="x" * 1000, source_url="https://example.com", sub_question_id=str(i))
+             for i in range(100)]
+    assert sum(map(len, writer._select_facts(facts).values())) == writer.MAX_FACTS_TOTAL
+
+
+def test_unknown_sources_and_empty_facts_skip_model(real_mode, monkeypatch):
+    fake = _use(monkeypatch, AssertionError("Model çağrılmamalı"))
+    state = _state()
+    state["sources"] = []
+    assert writer.run(state)["report"].citations == []
+    assert fake.prompts == []
+
+
+def test_model_bibliography_is_discarded(real_mode, monkeypatch):
+    _use(monkeypatch, "Bulgu [1].\n## Kaynakça\nUydurma [2]")
+    report = writer.run(_state())["report"]
+    assert [c.number for c in report.citations] == [1]
+    assert "Uydurma" not in report.markdown
+
+
+def test_invalid_only_output_raises(real_mode, monkeypatch):
+    _use(monkeypatch, "Bulgu [99].")
+    with pytest.raises(LLMError):
+        writer.run(_state())
+
+
+def test_model_error_propagates(real_mode, monkeypatch):
+    _use(monkeypatch, LLMError("bozuk"))
+    with pytest.raises(LLMError):
+        writer.run(_state())
+
+
+def test_mock_preserved(monkeypatch):
+    monkeypatch.setattr(writer, "settings", dataclasses.replace(settings, llm_mode="mock"))
+    fake = _use(monkeypatch, AssertionError("Model çağrılmamalı"))
+    assert len(writer.run(_state())["report"].citations) == 3
+    assert fake.prompts == []
