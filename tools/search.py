@@ -15,6 +15,7 @@ import re
 import threading
 import time
 from collections.abc import Iterable
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -158,6 +159,28 @@ def _arxiv_search(query: str, k: int) -> list[dict]:
 # --------------------------------------------------------------------------- #
 
 
+# Arama motorlarının reklam/tıklama izleme adresleri: (alan adı, yol öneki).
+# ddgs'nin bing arka ucu bazen sponsorlu sonucu bing.com/aclick adresiyle döndürüyor.
+AD_URL_PATTERNS: tuple[tuple[str, str], ...] = (
+    ("bing.com", "/aclick"),
+    ("duckduckgo.com", "/y.js"),
+    ("google.com", "/aclk"),
+    ("googleadservices.com", ""),
+    ("doubleclick.net", ""),
+)
+
+
+def is_ad_url(url: str) -> bool:
+    """Arama motoru reklam veya tıklama izleme adresi mi (ağa çıkmadan)."""
+    parts = urlsplit((url or "").strip())
+    host = (parts.hostname or "").lower().rstrip(".")
+    path = parts.path.lower()
+    return any(
+        (host == domain or host.endswith("." + domain)) and path.startswith(prefix)
+        for domain, prefix in AD_URL_PATTERNS
+    )
+
+
 def _clean(text: object, limit: int) -> str:
     text = _WS.sub(" ", str(text or "")).strip()
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
@@ -173,7 +196,7 @@ def _to_sources(
         if not isinstance(hit, dict):
             continue
         url = str(hit.get(url_key) or "").strip()
-        if not url.startswith(("http://", "https://")):
+        if not url.startswith(("http://", "https://")) or is_ad_url(url):
             continue
         key = normalize_url(url)
         if key in seen:
