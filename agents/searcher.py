@@ -5,7 +5,8 @@ Girdi state değil SearchTask'tir: {"question", "sub_question"}.
 Gerçek modda kaynak karışımı SOURCES_PER_QUESTION kadardır: yarısı akademik (Semantic Scholar
 ve arXiv, sırayla), kalanı web. Akademik kaynak az gelirse boşluk web sonuçlarıyla doldurulur.
 Sorgu olarak sq.search_query kullanılır (query_en doluysa İngilizce sorgu, değilse Türkçe alt soru).
-Okunamayacak adresler (video, sosyal medya vb.) is_readable ile elenir, aynı adres iki kez alınmaz.
+Okunamayacak adresler (video, sosyal medya vb.) is_readable ile, reklam adresleri is_ad_url ile
+(önbellekteki eski sonuçlar için de) elenir, aynı adres iki kez alınmaz.
 Arama fonksiyonları hata durumunda boş liste döndürür; bir sağlayıcının düşmesi akışı kırmaz.
 """
 
@@ -17,7 +18,7 @@ from itertools import chain, zip_longest
 from config import settings
 from graph.state import SearchTask, Source, normalize_url
 from tools.fetch import is_readable
-from tools.search import arxiv_search, semantic_scholar_search, web_search
+from tools.search import arxiv_search, is_ad_url, semantic_scholar_search, web_search
 
 
 def run(task: SearchTask) -> dict:
@@ -58,7 +59,7 @@ def _take(sources: list[Source], k: int, seen: set[str]) -> list[Source]:
         if len(picked) >= k:
             break
         key = normalize_url(s.url)
-        if key in seen or not is_readable(s.url):
+        if key in seen or not is_readable(s.url) or is_ad_url(s.url):
             continue
         seen.add(key)
         picked.append(s)

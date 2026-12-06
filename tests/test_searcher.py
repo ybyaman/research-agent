@@ -90,6 +90,13 @@ def test_unreadable_and_duplicate_urls_are_dropped(real_mode, calls):
     assert sum("arxiv.org/abs/1" in u for u in urls) == 1
 
 
+def test_ad_urls_are_dropped_even_from_cached_results(real_mode, calls):
+    _, results = calls
+    results["web"] = [_src("https://www.bing.com/aclick?ld=x"), _src("https://w1.com"), _src("https://w2.com")]
+    out = searcher.run(_task())["sources"]
+    assert [s.url for s in out] == ["https://w1.com", "https://w2.com"]
+
+
 def test_all_providers_empty_returns_empty(real_mode, calls):
     assert searcher.run(_task())["sources"] == []
 

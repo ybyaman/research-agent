@@ -100,3 +100,25 @@ def test_mock_preserved(monkeypatch):
     fake = _use(monkeypatch, AssertionError("Model çağrılmamalı"))
     assert len(writer.run(_state())["report"].citations) == 3
     assert fake.prompts == []
+
+
+def test_duplicate_title_removed_and_later_h1_demoted(real_mode, monkeypatch):
+    _use(monkeypatch, "# Model başlığı\n\n## Özet\nBulgu [1].\n# Sonuç\nDiğer bulgu [2].")
+    report = writer.run(_state())["report"]
+    assert [line for line in report.markdown.splitlines() if line.startswith("# ")] == ["# Araştırma sorusu"]
+    assert "Model başlığı" not in report.markdown
+    assert "## Özet" in report.markdown and "## Sonuç" in report.markdown
+    assert [c.number for c in report.citations] == [1, 2]
+
+
+def test_heading_cleanup_preserves_cited_heading_and_code():
+    body = "# Bulgular [1]\n```python\n# comment\n```\n# Sonuç"
+    assert writer._normalize_body_headings(body) == "## Bulgular [1]\n```python\n# comment\n```\n## Sonuç"
+
+
+def test_synthesis_instructions_in_prompt(real_mode, monkeypatch):
+    fake = _use(monkeypatch, "Bulgu [1].")
+    writer.run(_state())
+    assert "ilişkili iddiaları" in fake.prompts[0]
+    assert "ilgili atıflarını koru" in fake.prompts[0]
+    assert "Yakın konuları tek bölümde topla" in fake.prompts[0]
