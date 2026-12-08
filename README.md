@@ -85,6 +85,8 @@ pytest                                   # mock modda uçtan uca test
 python -m graph.runner "Sorun buraya"    # terminalden, adımlarıyla
 streamlit run app/streamlit_app.py       # arayüz
 python -m eval.run_eval                  # test seti
+python -m eval.score_coverage template   # kapsam puanı şablonu (reports/coverage_scores.json)
+python -m eval.score_coverage summarize  # doldurulmuş puanları özetler
 ```
 
 ## Demo günü
