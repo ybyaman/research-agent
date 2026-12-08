@@ -2,7 +2,7 @@
 
 ## Vitrin soruları
 
-Sorular F'nin [değerlendirme setinden](eval/questions.json) seçildi. Canlı gösterimden önce F ile son seçim yapılır.
+F, [değerlendirme setinden](eval/questions.json) seçilen q1'i canlı demo, q3 ve q10'u yedek soru olarak teyit etti. [F'nin teyidi](https://github.com/ybyaman/research-agent/issues/46#issuecomment-7522662182)
 
 | Soru | Gösterilecek özellik |
 | --- | --- |
@@ -24,5 +24,5 @@ Canlı demoda q1'i kullanın. Diğer iki soru alternatif olarak hazır dursun. T
 
 - **A:** Demo makinesini ve modelleri `python -m llm.doctor` ile doğrular. q1 gerçek akışını başlatır.
 - **E:** Bekleme mesajını, kaynak kartlarını, geçmiş çalışmaları ve PDF indirmeyi gösterir. Canlı akış kesilirse kaydedilmiş gösterime geçer.
-- **F:** Vitrin sorularını teyit eder ve final değerlendirme sonuçlarını açıklar.
+- **F:** Final değerlendirme sonuçlarını açıklar.
 - **Kabul ölçütü:** Gerçek akışta rapor oluşur, PDF açılır, internet bağlantısı olmadan kayıt ve rapor gösterilebilir. Prova tarihi, katılanlar, herhangi bir aksaklık ve sorumlusu görüşme sonunda kaydedilir.

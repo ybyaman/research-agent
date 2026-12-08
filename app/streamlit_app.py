@@ -4,6 +4,7 @@ Arayüz yalnızca graph.runner.stream_research ve RunEvent şemasını kullanır
 """
 
 import json
+import logging
 import sys
 from pathlib import Path
 
@@ -16,6 +17,8 @@ from graph.events import RunEvent  # noqa: E402
 from graph.pdf_export import markdown_to_pdf  # noqa: E402
 from graph.runner import stream_research  # noqa: E402
 from graph.state import Report  # noqa: E402
+
+logger = logging.getLogger(__name__)
 
 NODE_LABELS = {"scope": "Kapsam kontrolü", "refuse": "Kapsam dışı", "planner": "Planner",
                "searcher": "Searcher", "reader": "Reader", "critic": "Critic", "writer": "Writer"}
@@ -125,7 +128,8 @@ if st.button("Araştır", type="primary", disabled=not question):
                 st.session_state.research_report = report.markdown
                 try:
                     st.session_state.research_pdf = markdown_to_pdf(report.markdown)
-                except (RuntimeError, ValueError):
+                except Exception:
+                    logger.exception("PDF raporu oluşturulamadı")
                     st.session_state.research_pdf = None
             break
 
@@ -147,7 +151,7 @@ if "research_report" in st.session_state:
     markdown = st.session_state.research_report
     st.markdown(markdown)
     st.download_button("Raporu indir (.md)", markdown, file_name="rapor.md", mime="text/markdown")
-    if st.session_state.research_pdf is None:
+    if st.session_state.get("research_pdf") is None:
         st.warning("PDF hazırlanamadı. Raporu Markdown olarak indirebilirsiniz.")
     else:
         st.download_button(
