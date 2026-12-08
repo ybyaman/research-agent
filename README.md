@@ -85,6 +85,7 @@ pytest                                   # mock modda uçtan uca test
 python -m graph.runner "Sorun buraya"    # terminalden, adımlarıyla
 streamlit run app/streamlit_app.py       # arayüz
 python -m eval.run_eval                  # test seti
+python -m eval.compare_runs reports/a reports/b  # farklı ayarların sonuç tablosu
 ```
 
 ## Demo günü
