@@ -25,6 +25,8 @@ def test_run_eval_limit1_mock_writes_reports(tmp_path):
     assert summary["question_count"] == 1
     assert summary["failed_count"] == 0
     assert summary["by_scope"]["in_scope"]["count"] == 1
+    assert summary["config"]["llm_model"]
+    assert isinstance(summary["config"]["max_rounds"], int)
 
     q1 = json.loads((out_dir / "q1.json").read_text(encoding="utf-8"))
     assert q1["id"] == "q1"

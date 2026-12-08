@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from config import settings
 from graph.events import RunEvent
 from graph.runner import stream_research
 
@@ -37,6 +38,24 @@ NUMERIC_METRIC_KEYS = (
     "llm_seconds",
     "llm_wait_seconds",
 )
+EVAL_CONFIG_KEYS = (
+    "llm_mode",
+    "llm_model",
+    "embed_model",
+    "llm_timeout",
+    "max_concurrency",
+    "llm_max_parallel",
+    "reader_top_chunks",
+    "max_rounds",
+    "max_subquestions",
+    "sources_per_question",
+    "search_cache",
+    "search_cache_ttl_hours",
+)
+
+
+def _config_snapshot() -> dict[str, Any]:
+    return {key: getattr(settings, key) for key in EVAL_CONFIG_KEYS}
 
 
 def _citation_metrics(markdown: str, citations: list[dict[str, Any]]) -> dict[str, int]:
@@ -182,6 +201,7 @@ def main(argv: list[str] | None = None) -> None:
 
     summary = {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "config": _config_snapshot(),
         "question_count": len(results),
         "failed_count": sum(1 for r in results if r.get("error")),
         "scope_mismatch_count": sum(
