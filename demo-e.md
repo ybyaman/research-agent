@@ -14,7 +14,7 @@ Canlı demoda q1'i kullanın. Diğer iki soru alternatif olarak hazır dursun. T
 
 ## Çevrimdışı yedek
 
-1. Bağlantı varken demo makinesinde q1'i gerçek modda tamamlayın. Markdown ve PDF raporlarını indirin. Geçmiş çalışmalar listesinden çalışmanın kimliğini bulun ve karşılık gelen `logs/<run_id>.jsonl` dosyasını raporlarla birlikte saklayın.
+1. Bağlantı varken demo makinesinde q1'i gerçek modda tamamlayın. Markdown ve PDF raporlarını indirin. Geçmiş çalışmalar listesinden q1'i soru metniyle bulun ve karşılık gelen `logs/<run_id>.jsonl` dosyasını raporlarla birlikte saklayın. Eski kayıtlar çalışma kimliğiyle listelenir.
 2. Kaydı başka makineye taşımak için JSONL dosyasını o makinenin `LOG_DIR` klasörüne kopyalayın. Streamlit'te **Geçmiş çalışmalar** bölümünden kaydı seçin, ajan adımlarını sırayla açın ve kaydedilmiş PDF'i gösterin. Bu gösterim sırasında yeni araştırma başlatmak gerekmez.
 3. Gerçek kayıt hazır değilse uygulamayı `LLM_MODE=mock` ve `SEARCH_CACHE=offline` ile açın. q1'i çalıştırıp akışı ve indirme düğmelerini gösterin. Örnek çıktının mock modda üretildiğini belirtin.
 

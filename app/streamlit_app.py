@@ -26,6 +26,19 @@ NODE_LABELS = {"scope": "Kapsam kontrolü", "refuse": "Kapsam dışı", "planner
 NODE_PROGRESS = {"planner": 1, "searcher": 2, "reader": 3, "critic": 4, "writer": 5}
 
 
+def history_label(path: Path) -> str:
+    try:
+        with path.open(encoding="utf-8") as log:
+            record = json.loads(log.readline())
+        if isinstance(record, dict) and isinstance(record.get("question"), str):
+            question = " ".join(record["question"].split())
+            if question:
+                return f"{question} · {path.stem}"
+    except (OSError, ValueError):
+        return path.stem
+    return path.stem
+
+
 def show_history() -> None:
     log_dir = Path(settings.log_dir)
     try:
@@ -36,7 +49,7 @@ def show_history() -> None:
         if not logs:
             st.info("Henüz kaydedilmiş araştırma yok.")
             return
-        selected = st.selectbox("Çalışma kaydı", list(logs))
+        selected = st.selectbox("Çalışma kaydı", list(logs), format_func=lambda run_id: history_label(logs[run_id]))
         skipped = 0
         with logs[selected].open(encoding="utf-8", errors="replace") as log:
             for index, line in enumerate(log, start=1):

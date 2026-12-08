@@ -43,6 +43,8 @@ def traced(name: str, fn: Callable[[Any], dict]) -> Callable[[Any], dict]:
         if _run_file is not None:
             rec = {"ts": time.time(), "node": name,
                    "seconds": round(time.perf_counter() - t0, 3), "output": _jsonable(out)}
+            if name == "scope":
+                rec["question"] = state.get("question", "")
             with _run_file.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
         return out
