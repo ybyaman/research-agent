@@ -87,6 +87,7 @@ streamlit run app/streamlit_app.py       # arayüz
 python -m eval.run_eval                  # test seti
 python -m eval.score_coverage template   # kapsam puanı şablonu (reports/coverage_scores.json)
 python -m eval.score_coverage summarize  # doldurulmuş puanları özetler
+python -m eval.compare_runs reports/a reports/b  # farklı ayarların sonuç tablosu
 ```
 
 ## Demo günü
