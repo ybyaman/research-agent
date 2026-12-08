@@ -3,6 +3,7 @@
 Arayüz yalnızca graph.runner.stream_research ve RunEvent şemasını kullanır.
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -12,6 +13,7 @@ import streamlit as st  # noqa: E402
 
 from config import settings  # noqa: E402
 from graph.events import RunEvent  # noqa: E402
+from graph.pdf_export import markdown_to_pdf  # noqa: E402
 from graph.runner import stream_research  # noqa: E402
 from graph.state import Report  # noqa: E402
 
@@ -19,6 +21,40 @@ NODE_LABELS = {"scope": "Kapsam kontrolü", "refuse": "Kapsam dışı", "planner
                "searcher": "Searcher", "reader": "Reader", "critic": "Critic", "writer": "Writer"}
 
 NODE_PROGRESS = {"planner": 1, "searcher": 2, "reader": 3, "critic": 4, "writer": 5}
+
+
+def show_history() -> None:
+    log_dir = Path(settings.log_dir)
+    try:
+        logs = {
+            path.stem: path for path in sorted(log_dir.glob("*.jsonl"), reverse=True)
+            if path.is_file() and not path.is_symlink()
+        }
+        if not logs:
+            st.info("Henüz kaydedilmiş araştırma yok.")
+            return
+        selected = st.selectbox("Çalışma kaydı", list(logs))
+        skipped = 0
+        with logs[selected].open(encoding="utf-8", errors="replace") as log:
+            for index, line in enumerate(log, start=1):
+                if not line.strip():
+                    continue
+                try:
+                    record = json.loads(line)
+                    node = record["node"]
+                    seconds = float(record["seconds"])
+                    output = record["output"]
+                    if not isinstance(node, str) or not isinstance(output, dict):
+                        raise ValueError("Geçersiz ajan kaydı")
+                except (KeyError, TypeError, ValueError):
+                    skipped += 1
+                    continue
+                with st.expander(f"{index}. {NODE_LABELS.get(node, node)} · {seconds:.2f} sn"):
+                    st.json(output, expanded=False)
+        if skipped:
+            st.warning(f"Okunamayan {skipped} kayıt satırı atlandı.")
+    except OSError:
+        st.warning("Çalışma kaydı okunamadı. Listeyi yenileyip tekrar deneyin.")
 
 
 def show_step(event: RunEvent) -> None:
@@ -38,17 +74,28 @@ def show_step(event: RunEvent) -> None:
 st.set_page_config(page_title="Research Assistant", layout="wide")
 st.title("Multi-Agent Research Assistant")
 st.caption(f"Mod: {'mock' if settings.is_mock else 'real'} · Model: {settings.llm_model}")
+with st.sidebar:
+    st.header("Geçmiş çalışmalar")
+    show_history()
 
 question = st.text_input("Araştırma sorusu", placeholder="Örn. Küçük dil modelleri RAG'de ne kadar başarılı?")
 
 if st.button("Araştır", type="primary", disabled=not question):
-    report = None
+    st.session_state.pop("research_report", None)
+    st.session_state.pop("research_pdf", None)
     summary = {}
     progress = st.progress(0, text="Araştırma başlatılıyor")
     rounds = {}
-    for ev in stream_research(question):
+    events = iter(stream_research(question))
+    waiting_message = "Araştırma hazırlanıyor…"
+    while True:
+        with st.spinner(waiting_message):
+            ev = next(events, None)
+        if ev is None:
+            break
         if ev.kind == "run_started":
             progress.progress(0, text="Araştırma başladı")
+            waiting_message = "Soru değerlendiriliyor…"
         elif ev.kind in {"node_finished", "node_error"}:
             if ev.round not in rounds:
                 rounds[ev.round] = st.container()
@@ -64,12 +111,23 @@ if st.button("Araştır", type="primary", disabled=not question):
             if ev.kind == "node_finished":
                 steps = max(ev.round - 1, 0) * 4 + NODE_PROGRESS.get(ev.node, 0)
                 progress.progress(min(steps / (settings.max_rounds * 4 + 1), 0.99), text=ev.message)
+                waiting_message = (
+                    "Kaynaklar aranıyor veya inceleniyor. Bu adımlar birkaç dakika sürebilir…"
+                    if ev.node in {"planner", "searcher"}
+                    else "Araştırmanın sonraki adımı işleniyor…"
+                )
         elif ev.kind == "run_finished":
             progress.progress(1.0, text=ev.message)
             duration_seconds = ev.elapsed
             summary = ev.data
             if summary["report"]:
                 report = Report.model_validate(summary["report"])
+                st.session_state.research_report = report.markdown
+                try:
+                    st.session_state.research_pdf = markdown_to_pdf(report.markdown)
+                except (RuntimeError, ValueError):
+                    st.session_state.research_pdf = None
+            break
 
     if summary:
         cols = st.columns(5)
@@ -84,7 +142,14 @@ if st.button("Araştır", type="primary", disabled=not question):
         input_tokens.metric("Girdi tokenı", int(usage["prompt_tokens"]))
         output_tokens.metric("Çıktı tokenı", int(usage["output_tokens"]))
 
-    if report:
-        st.divider()
-        st.markdown(report.markdown)
-        st.download_button("Raporu indir (.md)", report.markdown, file_name="rapor.md")
+if "research_report" in st.session_state:
+    st.divider()
+    markdown = st.session_state.research_report
+    st.markdown(markdown)
+    st.download_button("Raporu indir (.md)", markdown, file_name="rapor.md", mime="text/markdown")
+    if st.session_state.research_pdf is None:
+        st.warning("PDF hazırlanamadı. Raporu Markdown olarak indirebilirsiniz.")
+    else:
+        st.download_button(
+            "Raporu indir (.pdf)", st.session_state.research_pdf, file_name="rapor.pdf", mime="application/pdf",
+        )
