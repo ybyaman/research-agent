@@ -18,7 +18,11 @@ RAG sistemlerinde alıntı doğrulama sorusunu gönderin. Kaynak kartını açı
 
 **Konuşma notu.** Model ve Reader çalışırken bekleme mesajını gösterin. Sunucu ya da ağ erişimi kesilirse önceden kaydedilmiş çalışmaya geçin. [Demo ve prova akışı](demo-e.md)
 
-## 4. İlk gerçek mod denemesi
+## 4. Değerlendirme
+
+F'nin test setinde 12 soru var. Bunların 10'u araştırma kapsamında, 2'si kapsam dışında. Beklenen her nokta 0–2 üzerinden elle puanlanır. Araçlar geçersiz atıf sayısını, süreyi ve token kullanımını kaydeder. Aynı soru setiyle farklı model veya tur sınırı ayarları karşılaştırılabilir. [Kapsam puanlama](https://github.com/ybyaman/research-agent/pull/43) · [Karşılaştırma tablosu](https://github.com/ybyaman/research-agent/pull/44)
+
+### İlk gerçek mod denemesi
 
 | 6 Aralık 2026 · RAG ve alıntı doğrulama | Sonuç |
 | --- | ---: |
@@ -29,7 +33,7 @@ RAG sistemlerinde alıntı doğrulama sorusunu gönderin. Kaynak kartını açı
 | Raporda kullanılan kaynak | 10 |
 | Ajan hatası | 0 |
 
-**Konuşma notu.** Kaynak ekipteki 6 Aralık durum belgesidir. Bu sayılar tek bir çalışmaya aittir. Reader iki turda yaklaşık 9 dakika sürdü. F'nin final değerlendirmesi yayımlandığında 12 soruluk setin kapsam, geçersiz atıf, süre ve token sonuçlarını burada verin.
+**Konuşma notu.** Kaynak ekipteki 6 Aralık durum belgesidir. Bu sayılar tek bir çalışmaya aittir. Reader iki turda yaklaşık 9 dakika sürdü. 12 soruluk setin gerçek mod sonuçları Ollama erişimi sağlandığında ölçülecek. [Final ölçüm takibi](https://github.com/ybyaman/research-agent/issues/46)
 
 ## 5. Öğrenilen dersler
 
