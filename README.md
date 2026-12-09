@@ -78,6 +78,37 @@ LLM_MAX_PARALLEL=2
 - Ollama'da kimlik doğrulama yok. Portu internete açma; aynı ağdan ya da [Tailscale](https://tailscale.com) gibi özel bir ağdan bağlan.
 - Sunucu adresi ekip kanalında paylaşılır, repoya yazılmaz.
 
+#### Farklı ağdan bağlanmak (Tailscale)
+
+Yerel ağ adresi (`192.168.x.x`) yalnızca aynı Wi-Fi'dan çalışır; başka ağdan bağlanınca istekler zaman aşımına düşer.
+Ekip sunucuya [Tailscale](https://tailscale.com) üzerinden bağlanır. Sunucu sahibi ağına kimseyi üye almaz; yalnızca sunucu makinesini paylaşır.
+
+Bağlanacak kişi:
+
+1. Tailscale'i kur ([indir](https://tailscale.com/download)) ve kendi hesabınla oturum aç.
+2. Ekip kanalındaki paylaşım davetini aç ve kabul et. Sunucu Tailscale listende görünür.
+3. `.env` içinde `OLLAMA_HOST` olarak sunucunun Tailscale adresini yaz (`100.x.y.z` ya da `.ts.net` ile biten adı; ekip kanalında).
+4. `python -m llm.doctor` ile erişimi doğrula.
+
+Sunucu sahibi:
+
+- Tailscale yönetim panelinde **Machines** sayfasından sunucunun menüsünü açıp **Share** ile ekip arkadaşlarına davet gönderir.
+- Paylaşılan kişiler yalnızca Ollama portuna erişsin diye **Access controls** sayfasındaki kuralı daraltır.
+  Varsayılan kural (`"src": ["*"]`) paylaşımla gelenleri de kapsar ve makinenin bütün portlarını açar.
+  `autogroup:member` yalnızca sahibin kendi cihazları, `autogroup:shared` paylaşımla gelenler, `ollama-sunucu` da
+  `hosts` altına yazılan sunucu adresidir (adres repoya yazılmaz):
+
+  ```json
+  "grants": [
+    {"src": ["autogroup:member"], "dst": ["*"], "ip": ["*"]},
+    {"src": ["autogroup:shared"], "dst": ["ollama-sunucu"], "ip": ["tcp:11434"]}
+  ]
+  ```
+
+  Kaydetmeden önce panelin **Preview rules** sekmesinden paylaşılan bir kullanıcının yalnızca `11434` portunu gördüğünü kontrol et.
+
+- Tailscale ve Ollama yalnızca makine açık ve uyanıkken erişilebilir.
+
 ## Çalıştırma
 
 ```bash
