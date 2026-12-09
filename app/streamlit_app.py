@@ -4,6 +4,7 @@ Arayüz yalnızca graph.runner.stream_research ve RunEvent şemasını kullanır
 """
 
 import json
+import logging
 import sys
 from pathlib import Path
 
@@ -17,10 +18,25 @@ from graph.pdf_export import markdown_to_pdf  # noqa: E402
 from graph.runner import stream_research  # noqa: E402
 from graph.state import Report  # noqa: E402
 
+logger = logging.getLogger(__name__)
+
 NODE_LABELS = {"scope": "Kapsam kontrolü", "refuse": "Kapsam dışı", "planner": "Planner",
                "searcher": "Searcher", "reader": "Reader", "critic": "Critic", "writer": "Writer"}
 
 NODE_PROGRESS = {"planner": 1, "searcher": 2, "reader": 3, "critic": 4, "writer": 5}
+
+
+def history_label(path: Path) -> str:
+    try:
+        with path.open(encoding="utf-8") as log:
+            record = json.loads(log.readline())
+        if isinstance(record, dict) and isinstance(record.get("question"), str):
+            question = " ".join(record["question"].split())
+            if question:
+                return f"{question} · {path.stem}"
+    except (OSError, ValueError):
+        return path.stem
+    return path.stem
 
 
 def show_history() -> None:
@@ -33,7 +49,7 @@ def show_history() -> None:
         if not logs:
             st.info("Henüz kaydedilmiş araştırma yok.")
             return
-        selected = st.selectbox("Çalışma kaydı", list(logs))
+        selected = st.selectbox("Çalışma kaydı", list(logs), format_func=lambda run_id: history_label(logs[run_id]))
         skipped = 0
         with logs[selected].open(encoding="utf-8", errors="replace") as log:
             for index, line in enumerate(log, start=1):
@@ -125,7 +141,8 @@ if st.button("Araştır", type="primary", disabled=not question):
                 st.session_state.research_report = report.markdown
                 try:
                     st.session_state.research_pdf = markdown_to_pdf(report.markdown)
-                except (RuntimeError, ValueError):
+                except Exception:
+                    logger.exception("PDF raporu oluşturulamadı")
                     st.session_state.research_pdf = None
             break
 
@@ -147,7 +164,7 @@ if "research_report" in st.session_state:
     markdown = st.session_state.research_report
     st.markdown(markdown)
     st.download_button("Raporu indir (.md)", markdown, file_name="rapor.md", mime="text/markdown")
-    if st.session_state.research_pdf is None:
+    if st.session_state.get("research_pdf") is None:
         st.warning("PDF hazırlanamadı. Raporu Markdown olarak indirebilirsiniz.")
     else:
         st.download_button(
