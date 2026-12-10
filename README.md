@@ -33,9 +33,9 @@ python -m llm.doctor          # erişim, modeller, kısa sohbet ve embedding den
 python -m llm.doctor --quick  # yalnızca erişim ve model listesi
 ```
 
-Arama sonuçları `.cache/search.sqlite` içinde 7 gün saklanır; aynı sorgu ağa tekrar gitmez.
-`SEARCH_CACHE=off` önbelleği kapatır, `SEARCH_CACHE=offline` yalnızca önbellekten okur (ağsız demo).
-Kayıtları görmek ve silmek için `python -m tools.cache stats` ve `python -m tools.cache clear`.
+Arama sonuçları `.cache/search.sqlite`, indirilen sayfa metinleri ise `.cache/pages.sqlite` içinde 7 gün saklanır; aynı sorgu veya sayfa ağa tekrar gitmez.
+`SEARCH_CACHE=off` önbelleği kapatır, `SEARCH_CACHE=offline` yalnızca önbellekten okur (ağsız demo; `FETCH_CACHE` boşsa aynı modu izler).
+Kayıtları görmek ve silmek için `python -m tools.cache stats|clear` ve `python -m tools.fetch_cache stats|clear`.
 
 ### Ortak Ollama sunucusu
 
@@ -127,11 +127,10 @@ Bir soru gerçek modda 7–13 dakika sürer; vitrin soruları önceden önbelle�
 
 **Bir gün önce**
 
-1. Vitrin sorularını demo makinesinde `SEARCH_CACHE=on` ile bir kez çalıştır; aramalar `.cache/` altına yazılır.
-2. Aynı soruları `SEARCH_CACHE=offline` ile tekrar çalıştır. Planner aynı sorguları üretir (`temperature` 0), aramalar önbellekten gelir.
-   Reader sayfaları hâlâ internetten indirir; tamamen ağsız demo için sayfa önbelleği gerekir.
+1. Vitrin sorularını demo makinesinde `SEARCH_CACHE=on` ile bir kez çalıştır; aramalar ve indirilen sayfalar `.cache/` altına yazılır.
+2. Aynı soruları `SEARCH_CACHE=offline` ile tekrar çalıştır. Planner aynı sorguları üretir (`temperature` 0), aramalar ve sayfalar önbellekten gelir (ağsız demo).
 3. Başarılı raporları `.md` olarak kaydet: canlı demo aksarsa bunları gösterirsin.
-4. Kontroller: `python -m tools.cache stats` (kayıtlar orada mı), `.env`'de `TAVILY_API_KEY` ve `SEMANTIC_SCHOLAR_API_KEY` dolu mu.
+4. Kontroller: `python -m tools.cache stats` ve `python -m tools.fetch_cache stats` (kayıtlar orada mı), `.env`'de `TAVILY_API_KEY` ve `SEMANTIC_SCHOLAR_API_KEY` dolu mu.
 
 **Demo başlamadan 15 dakika önce**
 
