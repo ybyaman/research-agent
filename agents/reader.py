@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 import re
 from concurrent.futures import ThreadPoolExecutor
+from difflib import SequenceMatcher
 
 from pydantic import BaseModel, Field
 
@@ -38,6 +39,8 @@ MAX_FETCH_WORKERS = 6
 MIN_QUOTE_CHARS = 6  # "the", "bir" gibi çok kısa tesadüfi eşleşmeleri elemek için
 
 _WS = re.compile(r"\s+")
+_NON_WORD = re.compile(r"[^\w\s]", re.UNICODE)
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 _PUNCT_TRANS = str.maketrans({
     "\u201c": '"',
     "\u201d": '"',
@@ -46,6 +49,9 @@ _PUNCT_TRANS = str.maketrans({
     "\u2013": "-",
     "\u2014": "-",
 })
+
+DEDUP_JACCARD_THRESHOLD = 0.75
+DEDUP_SEQ_THRESHOLD = 0.85
 
 
 # --------------------------------------------------------------------------- #
@@ -86,6 +92,7 @@ def run(state: ResearchState) -> dict:
     texts = _fetch_all(new_sources)
     items = [(source, text) for source, text in zip(new_sources, texts, strict=True) if text]
     facts = _extract_all(items, sq_map, fallback_q)
+    facts = deduplicate_facts(facts, existing=state.get("facts", []))
 
     # Okunamayanlar dahil tüm yeni URL'ler eklenir; yoksa sonraki turda tekrar denenirler.
     return {"facts": facts, "read_urls": [s.url for s in new_sources]}
@@ -130,6 +137,79 @@ def quote_in_text(quote: str, source_text: str) -> bool:
         return False
     norm_source = _norm_for_quote(source_text)
     return norm_quote in norm_source
+
+
+def _norm_claim(text: str) -> str:
+    """Bulgu metnini tekrar karşılaştırması için sadeleştirir (küçük harf, noktalama/boşluk temiz)."""
+    lowered = (text or "").translate(_PUNCT_TRANS).lower().replace("\u0307", "")
+    return _WS.sub(" ", _NON_WORD.sub(" ", lowered)).strip()
+
+
+def _numbers(text: str) -> tuple[str, ...]:
+    return tuple(_NUMBER.findall(text))
+
+
+def _is_duplicate_fact(a: Fact, b: Fact) -> bool:
+    """İki bulgunun aynı bilgiyi tekrarlayıp tekrarlamadığını belirler."""
+    na = _norm_claim(a.claim)
+    nb = _norm_claim(b.claim)
+    if not na or not nb:
+        return False
+    if na == nb:
+        return True
+
+    # Aynı kaynaktan birebir aynı alıntıyla çıkarılmış iki bulgu tekrardır
+    if a.source_url == b.source_url:
+        qa = _norm_for_quote(a.quote)
+        qb = _norm_for_quote(b.quote)
+        if len(qa) >= MIN_QUOTE_CHARS and qa == qb:
+            return True
+
+    # Farklı sayısal değerler içeren bulgular (örn. %42 vs %65) farklı bilgilerdir
+    if _numbers(na) != _numbers(nb):
+        return False
+
+    ta, tb = set(na.split()), set(nb.split())
+    if len(ta) >= 3 and len(tb) >= 3:
+        jaccard = len(ta & tb) / len(ta | tb)
+        if jaccard >= DEDUP_JACCARD_THRESHOLD:
+            return True
+
+    if min(len(na), len(nb)) >= 20:
+        if SequenceMatcher(None, na, nb).ratio() >= DEDUP_SEQ_THRESHOLD:
+            return True
+
+    return False
+
+
+def deduplicate_facts(new_facts: list[Fact], existing: list[Fact] | None = None) -> list[Fact]:
+    """Tekrar eden bulguları ayıklar (hem yeni bulgular arasında hem önceki turlara karşı).
+
+    Yeni bulgular kendi içinde çakışırsa daha yüksek confidence değerine sahip olan tutulur;
+    önceki turlarda zaten state'e eklenmiş bir bulguyla çakışan yeni bulgu atlanır.
+    """
+    prior = list(existing or [])
+    kept: list[Fact] = []
+    dropped = 0
+
+    for fact in new_facts:
+        if any(_is_duplicate_fact(fact, old) for old in prior):
+            dropped += 1
+            continue
+        dup_idx = next(
+            (i for i, prev in enumerate(kept) if _is_duplicate_fact(fact, prev)),
+            None,
+        )
+        if dup_idx is not None:
+            dropped += 1
+            if fact.confidence > kept[dup_idx].confidence:
+                kept[dup_idx] = fact
+            continue
+        kept.append(fact)
+
+    if dropped:
+        log.info("%d tekrar eden bulgu ayıklandı", dropped)
+    return kept
 
 
 def _safe_extract(
@@ -209,15 +289,22 @@ def _extract_from_source(
         if not quote_in_text(quote, text):
             dropped += 1
             continue
-        facts.append(
-            Fact(
-                claim=claim,
-                source_url=source.url,
-                quote=quote,
-                sub_question_id=source.sub_question_id,
-                confidence=item.confidence,
-            )
+        candidate = Fact(
+            claim=claim,
+            source_url=source.url,
+            quote=quote,
+            sub_question_id=source.sub_question_id,
+            confidence=item.confidence,
         )
+        dup_idx = next(
+            (i for i, prev in enumerate(facts) if _is_duplicate_fact(candidate, prev)),
+            None,
+        )
+        if dup_idx is not None:
+            if candidate.confidence > facts[dup_idx].confidence:
+                facts[dup_idx] = candidate
+            continue
+        facts.append(candidate)
         if len(facts) >= MAX_FACTS_PER_SOURCE:
             break
     if dropped:

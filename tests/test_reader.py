@@ -7,7 +7,7 @@ import pytest
 from agents import reader
 from agents.reader import ExtractedFact, ReaderOutput
 from config import settings
-from graph.state import Plan, Source, SubQuestion
+from graph.state import Fact, Plan, Source, SubQuestion
 from llm.client import LLMError
 from tools import embeddings
 
@@ -372,3 +372,137 @@ def test_reader_prompt_includes_no_overgeneralization_rule_and_example(real_mode
     assert "doğrudan söylediğinden fazlasını iddia etmemeli" in prompt
     assert "Yanlış `claim`" in prompt
     assert "Doğru `claim`" in prompt
+
+
+def test_deduplicate_facts_merges_exact_and_near_duplicates_keeping_higher_confidence():
+    f1 = Fact(
+        claim="RAG küçük modellerde halüsinasyonu yüzde 42 azaltır.",
+        source_url="https://a.com/1",
+        quote="reduces hallucinations by 42%",
+        sub_question_id="r1q1",
+        confidence=0.7,
+    )
+    f2 = Fact(
+        claim="rag küçük modellerde halüsinasyonu yüzde 42 azaltır!",
+        source_url="https://b.com/2",
+        quote="hallucinations drop by 42 percent",
+        sub_question_id="r1q1",
+        confidence=0.95,
+    )
+    f3 = Fact(
+        claim="RAG küçük modellerde halüsinasyonu yüzde 42 oranında azaltır.",
+        source_url="https://c.com/3",
+        quote="42% fewer hallucinations",
+        sub_question_id="r1q1",
+        confidence=0.6,
+    )
+
+    out = reader.deduplicate_facts([f1, f2, f3])
+    assert len(out) == 1
+    assert out[0].source_url == "https://b.com/2"
+    assert out[0].confidence == 0.95
+
+
+def test_deduplicate_facts_preserves_similar_claims_with_different_numbers():
+    f1 = Fact(
+        claim="RAG 8B modellerde doğruluğu yüzde 42 artırır.",
+        source_url="https://a.com/1",
+        quote="improves accuracy by 42%",
+        sub_question_id="r1q1",
+        confidence=0.8,
+    )
+    f2 = Fact(
+        claim="RAG 8B modellerde doğruluğu yüzde 65 artırır.",
+        source_url="https://b.com/2",
+        quote="improves accuracy by 65%",
+        sub_question_id="r1q1",
+        confidence=0.8,
+    )
+
+    out = reader.deduplicate_facts([f1, f2])
+    assert len(out) == 2
+
+
+def test_deduplicate_facts_drops_same_source_same_quote_rephrase():
+    f1 = Fact(
+        claim="RAG bellek kullanımını düşürür.",
+        source_url="https://a.com/1",
+        quote="External index lowers GPU memory footprint.",
+        sub_question_id="r1q1",
+        confidence=0.7,
+    )
+    f2 = Fact(
+        claim="Harici indeks GPU bellek tüketimini azaltmaktadır.",
+        source_url="https://a.com/1",
+        quote="External index lowers GPU memory footprint.",
+        sub_question_id="r1q1",
+        confidence=0.9,
+    )
+
+    out = reader.deduplicate_facts([f1, f2])
+    assert len(out) == 1
+    assert out[0].confidence == 0.9
+
+
+def test_reader_deduplicates_across_sources_and_previous_rounds(real_mode, monkeypatch):
+    _use_llm(
+        monkeypatch,
+        {
+            "k1": ReaderOutput(
+                facts=[
+                    ExtractedFact(
+                        claim="İndeksleme maliyeti sorgu başına düşüktür.",
+                        quote="indexing cost per query is low",
+                        confidence=0.7,
+                    ),
+                    ExtractedFact(
+                        claim="Önceki turda zaten bulunan bulgu.",
+                        quote="already known fact from round 1",
+                        confidence=0.95,
+                    ),
+                ]
+            ),
+            "k2": ReaderOutput(
+                facts=[
+                    ExtractedFact(
+                        claim="indeksleme maliyeti sorgu başına düşüktür",
+                        quote="low indexing cost per query",
+                        confidence=0.9,
+                    ),
+                    ExtractedFact(
+                        claim="Vektör araması milisaniyeler içinde tamamlanır.",
+                        quote="vector search finishes in milliseconds",
+                        confidence=0.85,
+                    ),
+                ]
+            ),
+        },
+    )
+    monkeypatch.setattr(
+        reader,
+        "fetch_text",
+        lambda url: (
+            "indexing cost per query is low. already known fact from round 1. "
+            "low indexing cost per query. vector search finishes in milliseconds."
+        ),
+    )
+
+    st = _state([_source("https://k1.com/1"), _source("https://k2.com/2")])
+    st["facts"] = [
+        Fact(
+            claim="Önceki turda zaten bulunan bulgu.",
+            source_url="https://eski.com/0",
+            quote="already known fact from round 1",
+            sub_question_id="r1q1",
+            confidence=0.8,
+        )
+    ]
+
+    out = reader.run(st)
+    assert len(out["facts"]) == 2
+    assert [f.claim for f in out["facts"]] == [
+        "indeksleme maliyeti sorgu başına düşüktür",
+        "Vektör araması milisaniyeler içinde tamamlanır.",
+    ]
+    assert out["facts"][0].source_url == "https://k2.com/2"
+    assert out["facts"][0].confidence == 0.9
