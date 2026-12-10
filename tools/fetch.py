@@ -21,8 +21,8 @@ USER_AGENT = "Mozilla/5.0 (compatible; research-agent/0.1)"
 _HTML_TYPES = ("text/html", "application/xhtml+xml")
 _PDF_TYPES = ("application/pdf", "application/x-pdf")
 
-# Video, sosyal medya ve giriş duvarlı alan adları (alt alan adlarıyla birlikte elenir).
-# Hafta 3'te gerçek kaynaklarla test edildikçe genişletilebilir.
+# Video, sosyal medya, giriş/ödeme duvarlı ve bot korumalı alan adları (alt alan adlarıyla elenir).
+# Gerçek kaynak taramalarında 403 / 0 karakter dönen alan adları dahil edilmiştir.
 UNREADABLE_DOMAINS: frozenset[str] = frozenset({
     # Video / ses
     "youtube.com",
@@ -43,6 +43,28 @@ UNREADABLE_DOMAINS: frozenset[str] = frozenset({
     "pinterest.com",
     "threads.net",
     "snapchat.com",
+    "reddit.com",
+    "quora.com",
+    # Akademik bot-block / paywall / login wall
+    "sciencedirect.com",
+    "researchgate.net",
+    "academia.edu",
+    "computer.org",
+    "ieeexplore.ieee.org",
+    "dl.acm.org",
+    "jstor.org",
+    "onlinelibrary.wiley.com",
+    "tandfonline.com",
+    # Belge görüntüleyici / kurs SPA / e-ticaret
+    "slideshare.net",
+    "scribd.com",
+    "udemy.com",
+    "coursera.org",
+    "btkakademi.gov.tr",
+    "amazon.com",
+    "amazon.com.tr",
+    "trendyol.com",
+    "hepsiburada.com",
 })
 
 UNREADABLE_EXTENSIONS: frozenset[str] = frozenset({
@@ -52,6 +74,9 @@ UNREADABLE_EXTENSIONS: frozenset[str] = frozenset({
     ".mp4", ".mkv", ".avi", ".mov", ".webm", ".mp3", ".wav", ".ogg", ".flac",
     # Arşiv / binary
     ".zip", ".tar", ".gz", ".rar", ".7z", ".exe", ".dmg", ".apk", ".iso", ".bin",
+    # Ofis / sunum / e-kitap / font (fetch_text yalnızca HTML, PDF ve text/plain işler)
+    ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".ods", ".odp", ".epub",
+    ".woff", ".woff2", ".ttf", ".eot",
 })
 
 
