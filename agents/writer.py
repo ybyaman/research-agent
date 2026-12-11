@@ -1,7 +1,9 @@
 """Writer (Rol C). Bulgulardan kaynak numaralı Markdown rapor üretir."""
 
+import logging
 import re
 
+from markdown_it import MarkdownIt
 from pydantic import BaseModel, Field
 
 from config import settings
@@ -10,15 +12,22 @@ from graph.state import Fact, Report, ResearchState
 from llm.client import LLMError, get_llm
 from llm.prompts import render
 
+logger = logging.getLogger(__name__)
+
 MAX_FACTS_PER_SUBQ = 5
 MAX_FACTS_TOTAL = 30
 MAX_CLAIM_CHARS = 500
 _CITATION = re.compile(r"\[([0-9]+)\]")
 _SOURCE_HEADING = re.compile(r"^\s*#{1,6}\s+(?:kaynaklar|kaynakça|references|sources)\s*:?\s*$", re.I | re.M)
 
+_TECH_HEADING = re.compile(
+    r"^ {0,3}(#{2,6})[ \t]+(?:alt[ \t]+soru[ \t]+)?(r\d+q\d+)\b"
+    r"(?:[ \t]*[:–—-][ \t]*|[ \t]+|$)(.*)$", re.I,
+)
 
-def _normalize_body_headings(body: str) -> str:
-    """Rapor başlığını kod üretir; gövdede ikinci H1 bırakma."""
+
+def _normalize_body_headings(body: str, titles: dict[str, str] | None = None) -> str:
+    """İkinci H1 ve teknik alt soru başlıklarını kod bloğu dışında temizle."""
     lines = body.strip().splitlines()
     result: list[str] = []
     fence: tuple[str, int] | None = None
@@ -37,8 +46,53 @@ def _normalize_body_headings(body: str) -> str:
             if not any(item.strip() for item in result) and not _CITATION.search(line):
                 continue  # Modelin gövde başına eklediği gereksiz ana başlık.
             line = "## " + line[heading.end():]
+        technical = _TECH_HEADING.match(line) if fence is None else None
+        if technical:
+            level, key, label = technical.groups()
+            label = label.strip()
+            if not label or _CITATION.fullmatch(label):
+                title = (titles or {}).get(key.lower(), "Bulgular")
+                label = f"{title} {label}".strip()
+            line = f"{level} {label}"
         result.append(line)
     return "\n".join(result).strip()
+
+
+def _group_titles(state: ResearchState, groups: dict[str, list[Fact]]) -> dict[str, str]:
+    # State yalnızca son turun planını tutar; önceki turlar için güvenli bir başlık kullan.
+    plan = state.get("plan")
+    known = {q.id.lower(): " ".join(q.text.split()) for q in plan.sub_questions} if plan else {}
+    return {
+        key.lower(): known.get(key.lower()) or f"Bulgular — Grup {index}"
+        for index, key in enumerate(groups, 1)
+    }
+
+
+def _warn_repetition(body: str) -> None:
+    """Tanısal uyarı: cümleleri veya atıfları otomatik silme/değiştirme."""
+    section = ""
+    summary: set[str] = set()
+    conclusion: set[str] = set()
+    repeated_prefix = False
+    tokens = MarkdownIt().parse(body)
+    for index, token in enumerate(tokens[:-1]):
+        if token.type == "heading_open":
+            section = tokens[index + 1].content.strip().casefold()
+        elif token.type == "paragraph_open":
+            paragraph = " ".join(tokens[index + 1].content.split())
+            sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", paragraph) if part.strip()]
+            if section == "özet":
+                summary.update(sentences)
+            elif section == "sonuç":
+                conclusion.update(sentences)
+            # Yalnızca kaba bir belirti: üç ardışık cümle aynı sözcükle başlıyor.
+            starts = [sentence.split()[0].casefold() for sentence in sentences]
+            if any(a == b == c for a, b, c in zip(starts, starts[1:], starts[2:], strict=False)):
+                repeated_prefix = True
+    if summary & conclusion:
+        logger.warning("Writer: özet ve sonuç arasında birebir cümle tekrarı var.")
+    if repeated_prefix:
+        logger.warning("Writer: aynı sözcükle başlayan ardışık cümleler var; sentez incelenmeli.")
 
 
 class WriterOutput(BaseModel):
@@ -79,14 +133,17 @@ def run(state: ResearchState) -> dict:
         return {"report": basic_report(question, [], sources)}
 
     numbers = number_sources(selected)
+    titles = _group_titles(state, groups)
     lines = []
     for key, items in groups.items():
-        lines.append(f"Alt soru {key}:")
-        lines.extend(f"- [{numbers[f.source_url]}] {f.claim.strip()[:MAX_CLAIM_CHARS]}" for f in items)
+        lines.append(f"Konu: {titles[key.lower()]}")
+        # Aynı kaynaklı kanıtları bitişik ver; seçim ve atıf numaraları değişmez.
+        ordered = sorted(items, key=lambda fact: numbers[fact.source_url])
+        lines.extend(f"- [{numbers[f.source_url]}] {f.claim.strip()[:MAX_CLAIM_CHARS]}" for f in ordered)
     result = get_llm().structured(
         render("writer", question=question, facts="\n".join(lines)), schema=WriterOutput,
     )
-    body = _normalize_body_headings(_SOURCE_HEADING.split(result.body, maxsplit=1)[0])
+    body = _normalize_body_headings(_SOURCE_HEADING.split(result.body, maxsplit=1)[0], titles)
     valid = {str(n) for n in numbers.values()}
     used: set[int] = set()
 
@@ -100,6 +157,7 @@ def run(state: ResearchState) -> dict:
     body = _CITATION.sub(clean, body).strip()
     if not body or not used:
         raise LLMError("Writer geçerli atıf içeren rapor üretemedi.")
+    _warn_repetition(body)
     citations = build_citations({url: n for url, n in numbers.items() if n in used}, sources)
     markdown = [f"# {question}", "", body, "", "## Kaynaklar", ""]
     markdown.extend(f"{c.number}. [{c.title}]({c.url})" for c in citations)
