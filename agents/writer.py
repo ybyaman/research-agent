@@ -45,6 +45,31 @@ class WriterOutput(BaseModel):
     body: str = Field(description="Kaynakça içermeyen, [n] atıflı Türkçe Markdown rapor gövdesi")
 
 
+def _citation_reminder(numbers: list[int]) -> str:
+    allowed = ", ".join(f"[{n}]" for n in numbers)
+    return (
+        "\n\nÖNEMLİ: Önceki yanıtında hiç kaynak numarası yoktu. Her cümlenin sonuna, onu destekleyen "
+        f"bulgunun numarasını köşeli parantezle yaz. Kullanabileceğin numaralar: {allowed}. "
+        'Örnek: "Yöntem yanıltıcı atıfları azaltır [2]."'
+    )
+
+
+def _write(prompt: str, valid: set[str]) -> tuple[str, set[int]]:
+    """Modelden gövdeyi al, kaynakçayı at, geçersiz [n]'leri sil; gövdeyi ve kullanılan numaraları döndür."""
+    result = get_llm().structured(prompt, schema=WriterOutput)
+    body = _normalize_body_headings(_SOURCE_HEADING.split(result.body, maxsplit=1)[0])
+    used: set[int] = set()
+
+    def clean(match: re.Match[str]) -> str:
+        number = match.group(1)
+        if number not in valid:
+            return ""
+        used.add(int(number))
+        return match.group(0)
+
+    return _CITATION.sub(clean, body).strip(), used
+
+
 def _select_facts(facts: list[Fact]) -> dict[str, list[Fact]]:
     groups: dict[str, list[Fact]] = {}
     for fact in facts:
@@ -83,21 +108,13 @@ def run(state: ResearchState) -> dict:
     for key, items in groups.items():
         lines.append(f"Alt soru {key}:")
         lines.extend(f"- [{numbers[f.source_url]}] {f.claim.strip()[:MAX_CLAIM_CHARS]}" for f in items)
-    result = get_llm().structured(
-        render("writer", question=question, facts="\n".join(lines)), schema=WriterOutput,
-    )
-    body = _normalize_body_headings(_SOURCE_HEADING.split(result.body, maxsplit=1)[0])
+    prompt = render("writer", question=question, facts="\n".join(lines))
     valid = {str(n) for n in numbers.values()}
-    used: set[int] = set()
-
-    def clean(match: re.Match[str]) -> str:
-        number = match.group(1)
-        if number not in valid:
-            return ""
-        used.add(int(number))
-        return match.group(0)
-
-    body = _CITATION.sub(clean, body).strip()
+    body, used = _write(prompt, valid)
+    if not used:
+        # Model bazen atıfsız düz metin yazıyor (q3'te iki kez görüldü). Bir kez, numaraları
+        # hatırlatarak tekrar dene; yine atıf yoksa hata yükselt, resilience yedek raporu yazar.
+        body, used = _write(prompt + _citation_reminder(sorted(numbers.values())), valid)
     if not body or not used:
         raise LLMError("Writer geçerli atıf içeren rapor üretemedi.")
     citations = build_citations({url: n for url, n in numbers.items() if n in used}, sources)

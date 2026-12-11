@@ -9,15 +9,16 @@ from llm.client import LLMError
 
 
 class FakeLLM:
-    def __init__(self, answer):
-        self.answer = answer
+    def __init__(self, answer, *more):
+        self.answers = [answer, *more]
         self.prompts = []
 
     def structured(self, prompt, schema, system=""):
         self.prompts.append(prompt)
-        if isinstance(self.answer, Exception):
-            raise self.answer
-        return schema(body=self.answer)
+        answer = self.answers[min(len(self.prompts), len(self.answers)) - 1]
+        if isinstance(answer, Exception):
+            raise answer
+        return schema(body=answer)
 
 
 @pytest.fixture
@@ -25,8 +26,8 @@ def real_mode(monkeypatch):
     monkeypatch.setattr(writer, "settings", dataclasses.replace(settings, llm_mode="real"))
 
 
-def _use(monkeypatch, answer):
-    fake = FakeLLM(answer)
+def _use(monkeypatch, answer, *more):
+    fake = FakeLLM(answer, *more)
     monkeypatch.setattr(writer, "get_llm", lambda: fake)
     return fake
 
@@ -84,9 +85,28 @@ def test_model_bibliography_is_discarded(real_mode, monkeypatch):
 
 
 def test_invalid_only_output_raises(real_mode, monkeypatch):
-    _use(monkeypatch, "Bulgu [99].")
+    fake = _use(monkeypatch, "Bulgu [99].")
     with pytest.raises(LLMError):
         writer.run(_state())
+    assert len(fake.prompts) == 2  # bir kez hatırlatmayla tekrar denendi
+
+
+def test_uncited_body_is_retried_with_reminder(real_mode, monkeypatch):
+    # q3'te model atıfsız düz metin yazmıştı; ikinci denemede numaralar hatırlatılır.
+    fake = _use(monkeypatch, "Atıfsız bir özet.", "Bir bulgu [2].")
+    report = writer.run(_state())["report"]
+
+    assert len(fake.prompts) == 2
+    assert "Önceki yanıtında hiç kaynak numarası yoktu" not in fake.prompts[0]
+    assert "Kullanabileceğin numaralar: [1], [2], [3]" in fake.prompts[1]
+    assert "Bir bulgu [2]." in report.markdown and "Atıfsız" not in report.markdown
+    assert [c.number for c in report.citations] == [2]
+
+
+def test_cited_body_is_not_retried(real_mode, monkeypatch):
+    fake = _use(monkeypatch, "Bir bulgu [1].", "Kullanılmamalı [2].")
+    writer.run(_state())
+    assert len(fake.prompts) == 1
 
 
 def test_model_error_propagates(real_mode, monkeypatch):
