@@ -506,3 +506,26 @@ def test_reader_deduplicates_across_sources_and_previous_rounds(real_mode, monke
     ]
     assert out["facts"][0].source_url == "https://k2.com/2"
     assert out["facts"][0].confidence == 0.9
+
+
+def test_deduplicate_facts_keeps_same_claim_for_different_sub_questions():
+    a = Fact(
+        claim="RAG modelleri halüsinasyon oranını azaltır.",
+        source_url="https://a.com/1",
+        quote="RAG reduces hallucination rates.",
+        sub_question_id="r1q1",
+        confidence=0.8,
+    )
+    b = Fact(
+        claim="RAG modelleri halüsinasyon oranını azaltır.",
+        source_url="https://b.com/2",
+        quote="RAG reduces hallucination rates.",
+        sub_question_id="r1q2",
+        confidence=0.8,
+    )
+
+    same_round = reader.deduplicate_facts([a, b])
+    assert [f.sub_question_id for f in same_round] == ["r1q1", "r1q2"]
+
+    next_round = reader.deduplicate_facts([b], existing=[a])
+    assert [f.sub_question_id for f in next_round] == ["r1q2"]

@@ -150,7 +150,9 @@ def _numbers(text: str) -> tuple[str, ...]:
 
 
 def _is_duplicate_fact(a: Fact, b: Fact) -> bool:
-    """İki bulgunun aynı bilgiyi tekrarlayıp tekrarlamadığını belirler."""
+    """İki bulgunun aynı alt soru içinde aynı bilgiyi tekrarlayıp tekrarlamadığını belirler."""
+    if a.sub_question_id != b.sub_question_id:
+        return False
     na = _norm_claim(a.claim)
     nb = _norm_claim(b.claim)
     if not na or not nb:
