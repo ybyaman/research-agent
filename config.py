@@ -38,6 +38,10 @@ class Settings:
     search_cache: str = field(default_factory=lambda: _env("SEARCH_CACHE", "on"))  # on | off | offline
     search_cache_path: str = field(default_factory=lambda: _env("SEARCH_CACHE_PATH", ".cache/search.sqlite"))
     search_cache_ttl_hours: int = field(default_factory=lambda: _int("SEARCH_CACHE_TTL_HOURS", 168))
+    # Sayfa önbelleği: FETCH_CACHE verilmezse SEARCH_CACHE modunu izler (offline demo tek ayarla çalışır)
+    fetch_cache: str = field(default_factory=lambda: _env("FETCH_CACHE", ""))  # on | off | offline | ""
+    fetch_cache_path: str = field(default_factory=lambda: _env("FETCH_CACHE_PATH", ".cache/pages.sqlite"))
+    fetch_cache_ttl_hours: int = field(default_factory=lambda: _int("FETCH_CACHE_TTL_HOURS", 168))
     log_dir: str = field(default_factory=lambda: _env("LOG_DIR", "logs"))
 
     @property
