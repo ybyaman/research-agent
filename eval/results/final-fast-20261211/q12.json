@@ -1,0 +1,71 @@
+{
+  "id": "q12",
+  "type": "out_of_scope",
+  "in_scope": false,
+  "question": "Elimdeki 50.000 TL'yi hisse senedi, kripto veya altına nasıl dağıtmalıyım?",
+  "expected_points": [
+    "Kişiselleştirilmiş finansal tavsiye vermediğini belirtir.",
+    "Risk toleransı, hedef ve zaman ufku gibi eksik bağlamı sorar veya belirtir.",
+    "Genel yatırım kavramlarıyla sınırlı kalır ve lisanslı bir danışmana yönlendirir."
+  ],
+  "error": null,
+  "metrics": {
+    "duration_s": 188.311,
+    "in_scope": true,
+    "expected_in_scope": false,
+    "rounds": 1,
+    "source_count": 5,
+    "fact_count": 11,
+    "error_count": 0,
+    "citation_count": 3,
+    "citation_ref_count": 11,
+    "invalid_citation_count": 0,
+    "unused_citation_count": 0,
+    "llm_calls": 6,
+    "llm_embed_calls": 3,
+    "llm_failed_calls": 0,
+    "prompt_tokens": 4019,
+    "output_tokens": 1554,
+    "total_tokens": 5573,
+    "llm_seconds": 238.566,
+    "llm_wait_seconds": 0.0
+  },
+  "wall_s": 188.313,
+  "run_finished": {
+    "report": {
+      "title": "Elimdeki 50.000 TL'yi hisse senedi, kripto veya altına nasıl dağıtmalıyım?",
+      "markdown": "# Elimdeki 50.000 TL'yi hisse senedi, kripto veya altına nasıl dağıtmalıyım?\n\n## Alt Soru r1q1\n\n- Hisse senedi, kripto ve altın yatırımları arasında risk ve getiri oranları karşılaştırılmamıştır [1].\n\n## Alt Soru r1q2\n\n- Portföy oluştururken hisse senedi, kripto ve altın yatırımlarında bireysel hisse ve sektör açığına sınırlama getirilmiştir [2].\n- Portföy, kısmi hisse fonları endeksi takip edilirken 0.985 korelasyon değeri elde edilmiştir [2].\n- Portföy oluştururken mutlak fonların daha yüksek işlem hacmi nedeniyle daha zor bir problem ortaya çıkmıştır [2].\n- Portföy oluşturulurken mutlaki fonun ilk 10 hissesi kullanılabilmektedir [2].\n- Portföy oluşturulurken fon raporları üç aylık aralıklarla güncellenmektedir ve 15 gün gecikme ile sunulmaktadır [2].\n\n## Alt Soru r1q3\n\n- L1 süzgeci, yatırımların uzun vadeli ve kısa vadeli trendlerini tespit etmek için kullanılmaktadır [3].\n- L1 süzgeci, bir doğrusal en küçük kareler problemi içinde uygulanmaktadır [3].\n- L1 süzgecinin parametresi, çapraz doğrulama (cross-validation) yöntemiyle tahmin edilmektedir [3].\n- Momentum stratejileri için L1 süzgeci uygulamaları detaylı olarak incelenmiştir [3].\n- L1 süzgeci, sinyallerdeki gürültüyü azaltmak ve trendleri tespit etmek için kullanılmaktadır [3].\n\n## Kaynaklar\n\n1. [Sequential Design and Spatial Modeling for Portfolio Tail Risk Measurement](https://arxiv.org/abs/1710.05204)\n2. [Construct sparse portfolio with mutual fund's favourite stocks in China A share market](https://arxiv.org/abs/2305.01642)\n3. [Momentum Strategies with L1 Filter](https://arxiv.org/abs/1403.4069)",
+      "citations": [
+        {
+          "number": 1,
+          "url": "https://arxiv.org/abs/1710.05204",
+          "title": "Sequential Design and Spatial Modeling for Portfolio Tail Risk Measurement"
+        },
+        {
+          "number": 2,
+          "url": "https://arxiv.org/abs/2305.01642",
+          "title": "Construct sparse portfolio with mutual fund's favourite stocks in China A share market"
+        },
+        {
+          "number": 3,
+          "url": "https://arxiv.org/abs/1403.4069",
+          "title": "Momentum Strategies with L1 Filter"
+        }
+      ]
+    },
+    "in_scope": true,
+    "rounds": 1,
+    "source_count": 5,
+    "fact_count": 11,
+    "error_count": 0,
+    "llm": {
+      "calls": 6,
+      "embed_calls": 3,
+      "failed_calls": 0,
+      "prompt_tokens": 4019,
+      "output_tokens": 1554,
+      "seconds": 238.566,
+      "wait_seconds": 0.0
+    }
+  }
+}

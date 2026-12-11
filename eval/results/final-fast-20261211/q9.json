@@ -1,0 +1,67 @@
+{
+  "id": "q9",
+  "type": "literature_review",
+  "in_scope": true,
+  "question": "AI destekli eğitimde LLM tabanlı tutor sistemlerinin etkinliği üzerine deneysel kanıtlar nelerdir? Öğrenme çıktıları, motivasyon ve equity açısından tartışın.",
+  "expected_points": [
+    "Deneysel ve gözlemsel çalışma türlerini ayırır.",
+    "Öğrenme çıktıları, başarım ve retention gibi ölçütlerde bulguları özetler.",
+    "Motivasyon, katılım ve equity/fairness bulgularını tartışır.",
+    "Çalışmaların sınırlılıklarını ve genellenebilirlik sorunlarını belirtir."
+  ],
+  "error": null,
+  "metrics": {
+    "duration_s": 108.267,
+    "in_scope": true,
+    "expected_in_scope": true,
+    "rounds": 1,
+    "source_count": 4,
+    "fact_count": 4,
+    "error_count": 0,
+    "citation_count": 2,
+    "citation_ref_count": 4,
+    "invalid_citation_count": 0,
+    "unused_citation_count": 0,
+    "llm_calls": 6,
+    "llm_embed_calls": 3,
+    "llm_failed_calls": 0,
+    "prompt_tokens": 3813,
+    "output_tokens": 857,
+    "total_tokens": 4670,
+    "llm_seconds": 142.603,
+    "llm_wait_seconds": 0.0
+  },
+  "wall_s": 108.269,
+  "run_finished": {
+    "report": {
+      "title": "AI destekli eğitimde LLM tabanlı tutor sistemlerinin etkinliği üzerine deneysel kanıtlar nelerdir? Öğrenme çıktıları, motivasyon ve equity açısından tartışın.",
+      "markdown": "# AI destekli eğitimde LLM tabanlı tutor sistemlerinin etkinliği üzerine deneysel kanıtlar nelerdir? Öğrenme çıktıları, motivasyon ve equity açısından tartışın.\n\n## Alt Soru r1q2: LLM Tabanlı Tutor Sistemlerinin Öğrenci Motivasyonuna Etkisi\n\nLLM tabanlı tutor sistemlerinin öğrenci motivasyonuna katkı sağladığı belgelenmiştir. Öğrencilere LLM veya insan eğitmenleri tarafından kişiselleştirilmiş geri bildirim verilmiştir. Geri bildirimler, öğrencilerin psikometrik profillerine göre ayarlanmıştır. [1], [1], [1]\n\n### Öğrenme Eşitliği Açısından Etkinlik\n\nAI destekli eğitimde LLM tabanlı tutor sistemlerinin öğrenme eşitliği açısından etkinliği, öğrenme eşitliği açısından etkilerinin tartışıldığı bir bölümde ele alınmıştır. [2]\n\n## Kaynaklar\n\n1. [Evaluating the Impact of LLM Feedback through Self-Determination Theory](https://doi.org/10.5220/0015048700004021)\n2. [Data-Driven Evaluation of AI Tool-Specific Impacts, Equity Disparities, and Sustainable Adoption Framework for AI-Enhanced Learning in Pakistani Higher Education](https://jecir.com/index.php/jecir/article/download/79/159)",
+      "citations": [
+        {
+          "number": 1,
+          "url": "https://doi.org/10.5220/0015048700004021",
+          "title": "Evaluating the Impact of LLM Feedback through Self-Determination Theory"
+        },
+        {
+          "number": 2,
+          "url": "https://jecir.com/index.php/jecir/article/download/79/159",
+          "title": "Data-Driven Evaluation of AI Tool-Specific Impacts, Equity Disparities, and Sustainable Adoption Framework for AI-Enhanced Learning in Pakistani Higher Education"
+        }
+      ]
+    },
+    "in_scope": true,
+    "rounds": 1,
+    "source_count": 4,
+    "fact_count": 4,
+    "error_count": 0,
+    "llm": {
+      "calls": 6,
+      "embed_calls": 3,
+      "failed_calls": 0,
+      "prompt_tokens": 3813,
+      "output_tokens": 857,
+      "seconds": 142.603,
+      "wait_seconds": 0.0
+    }
+  }
+}
