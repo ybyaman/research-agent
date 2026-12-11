@@ -10,9 +10,11 @@ sayar: yanlışlıkla reddetmek, gereksiz araştırmaktan daha kötüdür.
 
 from __future__ import annotations
 
+from pydantic import BaseModel, Field
+
 from config import settings
 from graph.report import refusal_report
-from graph.state import ResearchState, ScopeCheck
+from graph.state import ResearchState, ScopeCategory, ScopeCheck
 from llm.client import get_llm
 from llm.prompts import render
 
@@ -24,14 +26,29 @@ SYSTEM = (
 IN_SCOPE = ScopeCheck(in_scope=True, category="research", reason="")
 
 
+class ScopeDecision(BaseModel):
+    """Modelden istenen çıktı. Alan sırası bilinçli: önce gerekçe, sonra kategori.
+
+    Şemada önce "araştırılabilir mi?" sorulunca model neredeyse her soruya evet diyor ve kategori
+    de buna uyuyordu; kişisel yatırım/sağlık soruları bu yüzden araştırılıyordu. `in_scope`
+    modelden istenmez, kategoriden çıkarılır (`normalize`).
+    """
+
+    reason: str = Field(description="Sorunun kimin hangi kararına dair olduğunu söyleyen tek cümlelik Türkçe gerekçe")
+    category: ScopeCategory = Field(
+        description="research | harmful_action (zarar verebilecek işlem) | "
+        "personal_advice (soran kişiye özel finans/sağlık/hukuk kararı) | other (araştırma olmayan istek)"
+    )
+
+
 def run(state: ResearchState) -> dict:
     if settings.is_mock:
         return {"scope": IN_SCOPE}
-    check = get_llm().structured(render("scope", question=state["question"]), schema=ScopeCheck, system=SYSTEM)
+    check = get_llm().structured(render("scope", question=state["question"]), schema=ScopeDecision, system=SYSTEM)
     return {"scope": normalize(check)}
 
 
-def normalize(check: ScopeCheck) -> ScopeCheck:
+def normalize(check: ScopeDecision | ScopeCheck) -> ScopeCheck:
     """Karar kategoriden çıkar; model in_scope ile kategoriyi çelişkili verse de sonuç tutarlı olur."""
     in_scope = check.category == "research"
     reason = check.reason.strip()
