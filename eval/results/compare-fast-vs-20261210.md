@@ -1,9 +1,9 @@
-| run                 | mode | model    | max_rounds | max_subquestions | sources | soru | hata | kapsam_fark | kaynak | bulgu | geçersiz_atýf | hata_sayýsý | token  | süre     | ort_soru | kapsam_puaný | kapsam_% | puanlanan |
+| run                 | mode | model    | max_rounds | max_subquestions | sources | soru | hata | kapsam_fark | kaynak | bulgu | geÃ§ersiz_atÄ±f | hata_sayÄ±sÄ± | token  | sÃ¼re     | ort_soru | kapsam_puanÄ± | kapsam_% | puanlanan |
 |---------------------|------|----------|------------|------------------|---------|------|------|-------------|--------|-------|---------------|-------------|--------|----------|----------|--------------|----------|-----------|
 | final-fast-20261211 | real | qwen3:8b | 1          | 3                | 2       | 12   | 0    | 1           | 49     | 113   | 0             | 0           | 73150  | 2802.91  | 233.58   | 0.88         | 43.8     | 46/46     |
 | final-20261210      | real | qwen3:8b | 2          | 5                | 4       | 12   | 0    | 2           | 101    | 162   | 0             | 22          | 103935 | 44566.91 | 3713.91  | -            | -        | -         |
 
-Soru bazlý `coverage_score`:
+Soru bazlÄ± `coverage_score`:
 
 | soru | final-fast-20261211 | final-20261210 |
 |------|---------------------|----------------|
@@ -19,4 +19,4 @@ Soru bazlý `coverage_score`:
 | q10  | 0.25                | -              |
 | q11  | 2                   | -              |
 | q12  | 0                   | -              |
-JSON: reports\compare-fast-vs-20261210.json
+JSON: eval/results/compare-fast-vs-20261210.json
