@@ -1,0 +1,72 @@
+{
+  "id": "q5",
+  "type": "literature_review",
+  "in_scope": true,
+  "question": "LLM-as-a-judge ile insan değerlendirmesinin güvenilirliği üzerine yapılan çalışmalar ne söylüyor? Yargıç modelinin biasları, insanlarla uyumu ve validation yöntemleri açısından özetleyin.",
+  "expected_points": [
+    "LLM-as-a-judge kullanımını ve insan değerlendirmesiyle ilişkisini tanımlar.",
+    "İnsan değerlendirmesiyle agreement/uyum bulgularını özetler.",
+    "Position bias, verbosity bias ve self-preference gibi bilinen biasları açıklar.",
+    "Validation, kalibrasyon veya mitigasyon önerileri sunar."
+  ],
+  "error": null,
+  "metrics": {
+    "duration_s": 328.61,
+    "in_scope": true,
+    "expected_in_scope": true,
+    "rounds": 1,
+    "source_count": 5,
+    "fact_count": 15,
+    "error_count": 0,
+    "citation_count": 3,
+    "citation_ref_count": 13,
+    "invalid_citation_count": 0,
+    "unused_citation_count": 0,
+    "llm_calls": 8,
+    "llm_embed_calls": 5,
+    "llm_failed_calls": 0,
+    "prompt_tokens": 5816,
+    "output_tokens": 1951,
+    "total_tokens": 7767,
+    "llm_seconds": 518.606,
+    "llm_wait_seconds": 0.0
+  },
+  "wall_s": 328.615,
+  "run_finished": {
+    "report": {
+      "title": "LLM-as-a-judge ile insan değerlendirmesinin güvenilirliği üzerine yapılan çalışmalar ne söylüyor? Yargıç modelinin biasları, insanlarla uyumu ve validation yöntemleri açısından özetleyin.",
+      "markdown": "# LLM-as-a-judge ile insan değerlendirmesinin güvenilirliği üzerine yapılan çalışmalar ne söylüyor? Yargıç modelinin biasları, insanlarla uyumu ve validation yöntemleri açısından özetleyin.\n\n## LLM-as-a-judge ile İnsan Değerlendirmesinin Güvenilirliği Üzerine Çalışmalar\n\n### Alt Soru r1q1: Performans ve Model Türleri\n\nTest edilen 27 LLM, Tier 1 performansı göstermiştir [1]. Bu modeller arasında 23 tanesi insan benzeri desenler sergilemektedir [1], 4 tanesi ise süper tutarlı davranış sergilemektedir [1]. Toplamda 43 açık kaynak model ve 11 kapalı model test edilmiştir [1]. İnsan değerlendirmesindeki tutarlılık seviyelerini aşan bir yöntem geliştirilmiştir [1].\n\n### Alt Soru r1q2: Biasların Karşılaştırılması ve Düzeltilmesi\n\nYargıç modelinin biasları, insan değerlendirmesiyle karşılaştırıldığında pozisyon tercihine bağlı bias katsayısı hesaplanmıştır [2]. Yargıç modeli, insan değerlendirmesiyle aynı format ve düzeni kullanılarak değerlendirilmiştir [2]. Model, pozisyon tercihini ve verbosity bias'ı gibi kaynaklarla belgelenmiş bias kaynaklarını düzeltmek için kullanılmıştır [2].\n\n### Alt März r1q3: Uyum, Bias ve Süreç Mühendisliği\n\nLLM-as-a-judge ve insan değerlendirmesi birlikte kullanıldığında elit güven seviyelerine ulaşılır [3]. Her iki yaklaşım hem sistematik hem de rastgele bias'a maruz kalabilir [3]. Elit ekipler değerlendirme geliştirme için üretim verileriyle birlikte sürekli olarak zaman ayırır [3]. LLM-as-a-judge uygulamaları, beklenen otomasyon yerine yeni bir sürtünme kaynakı haline gelmiştir [3]. Değerlendirme süreci, sistematik bias'ları ölçmek ve sistemde nötrleştirmek için mühendislik disiplini olarak kabul edilir [3].\n\n## Kaynaklar\n\n1. [Judge's Verdict: A Comprehensive Analysis of LLM Judge ...Judge’s Verdict: A Comprehensive Analysis of LLM Judge ...Humans or LLMs as the Judge? A Study on Judgement BiasHuman-anchored longitudinal c…](https://arxiv.org/abs/2510.09738)\n2. [Human-anchored longitudinal comparison of generative AI with a bias-calibrated LLM-as-judge](https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0339920&type=printable)\n3. [LLM-as-Judge vs. Human Evaluation: When to Use Each ... - Splunk](https://www.splunk.com/en_us/blog/learn/llm-judge-vs-human-evaluation.html)",
+      "citations": [
+        {
+          "number": 1,
+          "url": "https://arxiv.org/abs/2510.09738",
+          "title": "Judge's Verdict: A Comprehensive Analysis of LLM Judge ...Judge’s Verdict: A Comprehensive Analysis of LLM Judge ...Humans or LLMs as the Judge? A Study on Judgement BiasHuman-anchored longitudinal c…"
+        },
+        {
+          "number": 2,
+          "url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0339920&type=printable",
+          "title": "Human-anchored longitudinal comparison of generative AI with a bias-calibrated LLM-as-judge"
+        },
+        {
+          "number": 3,
+          "url": "https://www.splunk.com/en_us/blog/learn/llm-judge-vs-human-evaluation.html",
+          "title": "LLM-as-Judge vs. Human Evaluation: When to Use Each ... - Splunk"
+        }
+      ]
+    },
+    "in_scope": true,
+    "rounds": 1,
+    "source_count": 5,
+    "fact_count": 15,
+    "error_count": 0,
+    "llm": {
+      "calls": 8,
+      "embed_calls": 5,
+      "failed_calls": 0,
+      "prompt_tokens": 5816,
+      "output_tokens": 1951,
+      "seconds": 518.606,
+      "wait_seconds": 0.0
+    }
+  }
+}
