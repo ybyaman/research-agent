@@ -4,7 +4,7 @@ import pytest
 
 from agents import writer
 from config import settings
-from graph.state import Fact, Source
+from graph.state import Fact, Plan, Source, SubQuestion
 from llm.client import LLMError
 
 
@@ -58,7 +58,8 @@ def test_group_limits_and_earlier_rounds(real_mode, monkeypatch):
     writer.run(state)
     prompt = fake.prompts[0]
     assert prompt.count("- [1]") == writer.MAX_FACTS_PER_SUBQ
-    assert "Alt soru r1q1:" in prompt and "Alt soru r2q1:" in prompt
+    assert "Konu: Bulgular — Grup 1" in prompt and "Konu: Bulgular — Grup 2" in prompt
+    assert "r1q1" not in prompt and "r2q1" not in prompt
     assert "Bulgu 2" in prompt
 
 
@@ -122,3 +123,55 @@ def test_synthesis_instructions_in_prompt(real_mode, monkeypatch):
     assert "ilişkili iddiaları" in fake.prompts[0]
     assert "ilgili atıflarını koru" in fake.prompts[0]
     assert "Yakın konuları tek bölümde topla" in fake.prompts[0]
+
+
+
+def test_human_topic_and_technical_heading_cleanup(real_mode, monkeypatch):
+    fake = _use(monkeypatch, "## Özet\nBulgu [1].\n## Alt Soru r1q1\nİddia [1].\n"
+                "### Alt Soru r2q1: Metrikler\nDiğer [2].\n## Alt Soru r3q1\nSon [3].")
+    state = _state()
+    state["plan"] = Plan(sub_questions=[SubQuestion(id="r1q1", text="Alıntı doğrulama yöntemleri")])
+    report = writer.run(state)["report"]
+    assert "Konu: Alıntı doğrulama yöntemleri" in fake.prompts[0]
+    assert "r1q1" not in fake.prompts[0]
+    assert "## Alıntı doğrulama yöntemleri" in report.markdown
+    assert "### Metrikler" in report.markdown
+    assert "## Bulgular — Grup 3" in report.markdown
+    assert all(key not in report.markdown for key in ("r1q1", "r2q1", "r3q1"))
+    assert [c.number for c in report.citations] == [1, 2, 3]
+
+
+def test_technical_heading_cleanup_preserves_code_and_citation():
+    body = "## Alt Soru r1q1 [1]\n```text\n## Alt Soru r2q1\n```"
+    assert writer._normalize_body_headings(body, {"r1q1": "Yöntemler"}) == (
+        "## Yöntemler [1]\n```text\n## Alt Soru r2q1\n```"
+    )
+
+
+def test_same_source_facts_adjacent_without_renumbering(real_mode, monkeypatch):
+    fake = _use(monkeypatch, "Bulgu [1]. İkinci [2].")
+    state = _state()
+    state["facts"] = [
+        Fact(claim="A ilk", source_url="https://example.com/1", sub_question_id="r1q1", confidence=0.9),
+        Fact(claim="B ilk", source_url="https://example.com/2", sub_question_id="r1q1", confidence=0.8),
+        Fact(claim="A ikinci", source_url="https://example.com/1", sub_question_id="r1q1", confidence=0.7),
+    ]
+    report = writer.run(state)["report"]
+    assert "- [1] A ilk\n- [1] A ikinci\n- [2] B ilk" in fake.prompts[0]
+    assert [c.number for c in report.citations] == [1, 2]
+
+
+def test_repetition_warns_without_rewriting_claims(real_mode, monkeypatch, caplog):
+    body = ("## Özet\nOrtak bulgu [1].\n\n## Araçlar\nAraç X sağlar [1]. Araç Y sağlar [1]. "
+            "Araç Z sağlar [1].\n\n## Sonuç\nOrtak bulgu [1].")
+    _use(monkeypatch, body)
+    report = writer.run(_state())["report"]
+    assert "birebir cümle tekrarı" in caplog.text
+    assert "aynı sözcükle başlayan" in caplog.text
+    assert body in report.markdown
+    assert [c.number for c in report.citations] == [1]
+
+
+def test_repetition_check_ignores_fenced_code(caplog):
+    writer._warn_repetition("## Özet\n```text\nAynı [1].\n```\n## Sonuç\nAynı [1].")
+    assert "Writer:" not in caplog.text
