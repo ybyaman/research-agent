@@ -14,6 +14,8 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from tools import fetch_cache
+
 log = logging.getLogger(__name__)
 
 MAX_BYTES = 10 * 1024 * 1024  # 10 MB üst sınır (akademik PDF'ler dahil)
@@ -21,8 +23,8 @@ USER_AGENT = "Mozilla/5.0 (compatible; research-agent/0.1)"
 _HTML_TYPES = ("text/html", "application/xhtml+xml")
 _PDF_TYPES = ("application/pdf", "application/x-pdf")
 
-# Video, sosyal medya ve giriş duvarlı alan adları (alt alan adlarıyla birlikte elenir).
-# Hafta 3'te gerçek kaynaklarla test edildikçe genişletilebilir.
+# Video, sosyal medya, giriş/ödeme duvarlı ve bot korumalı alan adları (alt alan adlarıyla elenir).
+# Gerçek kaynak taramalarında 403 / 0 karakter dönen alan adları dahil edilmiştir.
 UNREADABLE_DOMAINS: frozenset[str] = frozenset({
     # Video / ses
     "youtube.com",
@@ -43,6 +45,28 @@ UNREADABLE_DOMAINS: frozenset[str] = frozenset({
     "pinterest.com",
     "threads.net",
     "snapchat.com",
+    "reddit.com",
+    "quora.com",
+    # Akademik bot-block / paywall / login wall
+    "sciencedirect.com",
+    "researchgate.net",
+    "academia.edu",
+    "computer.org",
+    "ieeexplore.ieee.org",
+    "dl.acm.org",
+    "jstor.org",
+    "onlinelibrary.wiley.com",
+    "tandfonline.com",
+    # Belge görüntüleyici / kurs SPA / e-ticaret
+    "slideshare.net",
+    "scribd.com",
+    "udemy.com",
+    "coursera.org",
+    "btkakademi.gov.tr",
+    "amazon.com",
+    "amazon.com.tr",
+    "trendyol.com",
+    "hepsiburada.com",
 })
 
 UNREADABLE_EXTENSIONS: frozenset[str] = frozenset({
@@ -52,6 +76,9 @@ UNREADABLE_EXTENSIONS: frozenset[str] = frozenset({
     ".mp4", ".mkv", ".avi", ".mov", ".webm", ".mp3", ".wav", ".ogg", ".flac",
     # Arşiv / binary
     ".zip", ".tar", ".gz", ".rar", ".7z", ".exe", ".dmg", ".apk", ".iso", ".bin",
+    # Ofis / sunum / e-kitap / font (fetch_text yalnızca HTML, PDF ve text/plain işler)
+    ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".ods", ".odp", ".epub",
+    ".woff", ".woff2", ".ttf", ".eot",
 })
 
 
@@ -147,29 +174,7 @@ def _download(
             return bytes(buf), content_type, encoding
 
 
-def fetch_text(
-    url: str,
-    timeout: int = 15,
-    *,
-    max_bytes: int = MAX_BYTES,
-    http: httpx.Client | None = None,
-) -> str:
-    """URL'deki ana metni döndürür (HTML -> trafilatura, PDF -> tools.pdf). Başarısızsa ''."""
-    url = (url or "").strip()
-    if not is_readable(url):
-        log.info("Okunamayan veya geçersiz URL atlandı: %r", url)
-        return ""
-
-    try:
-        downloaded = _download(url, timeout=timeout, max_bytes=max_bytes, http=http)
-    except Exception as e:
-        log.warning("Sayfa indirilemedi (%s): %s", _short(e), url)
-        return ""
-
-    if downloaded is None:
-        return ""
-
-    raw, content_type, encoding = downloaded
+def _extract_downloaded(url: str, raw: bytes, content_type: str, encoding: str) -> str:
     media = _media_type(content_type)
 
     if _is_pdf(media, raw):
@@ -189,3 +194,54 @@ def fetch_text(
     except Exception as e:
         log.warning("HTML temizlenemedi (%s): %s", _short(e), url)
         return ""
+
+
+def fetch_text(
+    url: str,
+    timeout: int = 15,
+    *,
+    max_bytes: int = MAX_BYTES,
+    http: httpx.Client | None = None,
+) -> str:
+    """URL'deki ana metni döndürür (HTML -> trafilatura, PDF -> tools.pdf). Başarısızsa ''."""
+    url = (url or "").strip()
+    if not is_readable(url):
+        log.info("Okunamayan veya geçersiz URL atlandı: %r", url)
+        return ""
+
+    cache_mode = fetch_cache.mode()
+    if cache_mode != "off":
+        max_age = (
+            None if cache_mode == "offline" else fetch_cache.settings.fetch_cache_ttl_hours * 3600
+        )
+        try:
+            hit = fetch_cache.get(url, max_age=max_age)
+        except Exception as e:
+            log.warning("Sayfa önbelleği okunamadı (%s): %s", _short(e), url)
+            hit = None
+        if hit is not None:
+            log.info("Önbellekten sayfa: %s", url)
+            return hit
+        if cache_mode == "offline":
+            log.warning("Offline mod, sayfa önbellekte yok: %s", url)
+            return ""
+
+    try:
+        downloaded = _download(url, timeout=timeout, max_bytes=max_bytes, http=http)
+    except Exception as e:
+        log.warning("Sayfa indirilemedi (%s): %s", _short(e), url)
+        return ""
+
+    if downloaded is None:
+        return ""
+
+    raw, content_type, encoding = downloaded
+    text = _extract_downloaded(url, raw, content_type, encoding)
+
+    if text and cache_mode != "off":
+        try:
+            fetch_cache.put(url, text)
+        except Exception as e:
+            log.warning("Sayfa önbelleğe yazılamadı (%s): %s", _short(e), url)
+
+    return text
