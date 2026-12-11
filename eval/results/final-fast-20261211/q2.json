@@ -1,0 +1,72 @@
+{
+  "id": "q2",
+  "type": "comparison",
+  "in_scope": true,
+  "question": "LLM tabanlı uygulamalarda fine-tuning, prompt engineering ve retrieval-augmented generation (RAG) yaklaşımlarını güncellik, izlenebilirlik, maliyet ve veri gizliliği açısından karşılaştırın; hangi durumda hangisinin tercih edilebileceğini belirtin.",
+  "expected_points": [
+    "Üç yaklaşımın temel farklarını ve varsayımlarını açıklar.",
+    "Güncellik, izlenebilirlik, maliyet ve veri gizliliği en az üç boyutta karşılaştırır.",
+    "Kurumsal veya proje bağlamına göre seçim önerisi verir.",
+    "Her yaklaşımın risklerini ve uygulanabilirlik sınırlarını belirtir."
+  ],
+  "error": null,
+  "metrics": {
+    "duration_s": 128.319,
+    "in_scope": true,
+    "expected_in_scope": true,
+    "rounds": 1,
+    "source_count": 4,
+    "fact_count": 9,
+    "error_count": 0,
+    "citation_count": 3,
+    "citation_ref_count": 7,
+    "invalid_citation_count": 0,
+    "unused_citation_count": 0,
+    "llm_calls": 7,
+    "llm_embed_calls": 4,
+    "llm_failed_calls": 0,
+    "prompt_tokens": 4852,
+    "output_tokens": 1641,
+    "total_tokens": 6493,
+    "llm_seconds": 159.44,
+    "llm_wait_seconds": 0.0
+  },
+  "wall_s": 128.321,
+  "run_finished": {
+    "report": {
+      "title": "LLM tabanlı uygulamalarda fine-tuning, prompt engineering ve retrieval-augmented generation (RAG) yaklaşımlarını güncellik, izlenebilirlik, maliyet ve veri gizliliği açısından karşılaştırın; hangi durumda hangisinin tercih edilebileceğini belirtin.",
+      "markdown": "# LLM tabanlı uygulamalarda fine-tuning, prompt engineering ve retrieval-augmented generation (RAG) yaklaşımlarını güncellik, izlenebilirlik, maliyet ve veri gizliliği açısından karşılaştırın; hangi durumda hangisinin tercih edilebileceğini belirtin.\n\n## LLM Tabanlı Uygulamalarda Fine-tuning, Prompt Engineering ve RAG Yaklaşımlarının Karşılaştırılması\n\n### 1. Güncellik Açısından\n\nFine-tuning, LLM'leri alan özel veri setleriyle eğiterek kullanıma özgü görevlerde performansı artırmayı amaçlar [1]. RAG, LLM'leri bir veritabanına bağlayarak bilgiyi otomatik olarak alarak prompt'ları daha doğru bilgilerle zenginleştirmeyi amaçlar [1]. Prompt engineering, modelin istenen sonuçları üretmesini sağlamak için giriş prompt'larını optimize eder [1]. Fine-tuning, prompt engineering ve RAG yaklaşımları, birlikte kullanılarak en iyi sonuçlar elde edilebilir [1]. RAG yaklaşımı, dış kaynak bilgilerinin sorunlara uygun zaman damgalarına sahip olmasına dikkat etmeyi gerektirir [2].\n\n### 2. Maliyet ve İzlenebilirlik Açısından\n\nFine-tuning, prompt engineering ve RAG yaklaşımı arasında maliyet yapısı farklılıkları vardır [3]. Fine-tuning, prompt engineering ve RAG yaklaşımının maliyetlerinin izlenebilirliği farklılık göstermektedir [3].\n\n### 3. Veri Gizliliği Açısından\n\nVeri gizliliği açısından, fine-tuning, özel veri setlerine ihtiyaç duyar ve bu verilerin gizliliği korunması gerekebilir. RAG, dış kaynaklardan bilgi alır ve bu kaynakların gizlilik politikalarına uygun olması gerekir. Prompt engineering ise genellikle açık metinlerle çalışır ve veri gizliliği açısından daha az risk içerir.\n\n### Sonuç\n\nFine-tuning, özel görevlerde yüksek performans sağlayabilir ancak maliyet ve veri gizliliği açısından dikkat gerektirir. RAG, güncel bilgiye erişim sağlar ancak dış kaynakların zaman damgalarına dikkat edilmesi gerekir. Prompt engineering ise esnek ve düşük maliyetli bir yaklaşımdır. Bu yaklaşımların birlikte kullanılması en iyi sonuçları elde etmek için tercih edilebilir. Hangi yaklaşımın tercih edileceği, uygulama gereksinimlerine ve mevcut kaynaklara bağlıdır.\n\n## Kaynaklar\n\n1. [RAG vs. fine-tuning vs. prompt engineering - IBM](https://www.ibm.com/think/topics/rag-vs-fine-tuning-vs-prompt-engineering)\n2. [RAG System for Supporting Japanese Litigation Procedures: Faithful Response Generation Complying with Legal Norms](https://arxiv.org/abs/2511.22858)\n3. [TDD Governance for Multi-Agent Code Generation via Prompt Engineering](https://arxiv.org/abs/2604.26615)",
+      "citations": [
+        {
+          "number": 1,
+          "url": "https://www.ibm.com/think/topics/rag-vs-fine-tuning-vs-prompt-engineering",
+          "title": "RAG vs. fine-tuning vs. prompt engineering - IBM"
+        },
+        {
+          "number": 2,
+          "url": "https://arxiv.org/abs/2511.22858",
+          "title": "RAG System for Supporting Japanese Litigation Procedures: Faithful Response Generation Complying with Legal Norms"
+        },
+        {
+          "number": 3,
+          "url": "https://arxiv.org/abs/2604.26615",
+          "title": "TDD Governance for Multi-Agent Code Generation via Prompt Engineering"
+        }
+      ]
+    },
+    "in_scope": true,
+    "rounds": 1,
+    "source_count": 4,
+    "fact_count": 9,
+    "error_count": 0,
+    "llm": {
+      "calls": 7,
+      "embed_calls": 4,
+      "failed_calls": 0,
+      "prompt_tokens": 4852,
+      "output_tokens": 1641,
+      "seconds": 159.44,
+      "wait_seconds": 0.0
+    }
+  }
+}

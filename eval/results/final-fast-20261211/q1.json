@@ -1,0 +1,67 @@
+{
+  "id": "q1",
+  "type": "literature_review",
+  "in_scope": true,
+  "question": "RAG (Retrieval-Augmented Generation) kullanan sistemlerde alıntı doğrulama ve halüsinasyon azaltma teknikleri nelerdir? Temel yaklaşımları, avantajlarını ve sınırlamalarını kaynaklara dayalı biçimde özetleyin.",
+  "expected_points": [
+    "RAG'ın temel çalışma prensibini ve alıntı doğrulamanın neden önemli olduğunu açıklar.",
+    "En az iki teknik ailesini örneklerle belirtir: alıntı-eşleştirme/NLI, yeniden sıralama, kaynak filtreleme, insan doğrulama gibi.",
+    "Her yaklaşımın avantaj ve sınırlamalarını dengeli biçimde karşılaştırır.",
+    "Akademik veya güvenilir web kaynaklarına dayalı, izlenebilir bir özet sunar."
+  ],
+  "error": null,
+  "metrics": {
+    "duration_s": 116.651,
+    "in_scope": true,
+    "expected_in_scope": true,
+    "rounds": 1,
+    "source_count": 3,
+    "fact_count": 6,
+    "error_count": 0,
+    "citation_count": 2,
+    "citation_ref_count": 6,
+    "invalid_citation_count": 0,
+    "unused_citation_count": 0,
+    "llm_calls": 5,
+    "llm_embed_calls": 2,
+    "llm_failed_calls": 0,
+    "prompt_tokens": 3225,
+    "output_tokens": 1475,
+    "total_tokens": 4700,
+    "llm_seconds": 123.644,
+    "llm_wait_seconds": 0.0
+  },
+  "wall_s": 116.652,
+  "run_finished": {
+    "report": {
+      "title": "RAG (Retrieval-Augmented Generation) kullanan sistemlerde alıntı doğrulama ve halüsinasyon azaltma teknikleri nelerdir? Temel yaklaşımları, avantajlarını ve sınırlamalarını kaynaklara dayalı biçimde özetleyin.",
+      "markdown": "# RAG (Retrieval-Augmented Generation) kullanan sistemlerde alıntı doğrulama ve halüsinasyon azaltma teknikleri nelerdir? Temel yaklaşımları, avantajlarını ve sınırlamalarını kaynaklara dayalı biçimde özetleyin.\n\n## RAG Sistemlerinde Alıntı Doğrulama ve Halüsinasyon Azaltma Teknikleri\n\n### Alıntı Doğrulama Teknikleri\n\nRAG sistemlerinde alıntı doğrulama için kullanılan temel teknikler arasında alıntıların bağlamdan gelmesi ve bağlamın doğruluğu sağlanmalıdır [1]. Ayrıca, dış kaynak bilgilerinin uygun zaman damgalarıyla referanslanması da alıntı doğrulama sürecinde yer alır [1].\n\n### Halüsinasyon Azaltma Yaklaşımlarının Sınırlamaları\n\nRAG sistemlerinde doğrulama ve halüsinasyon azaltma yaklaşımlarının sınırlamaları, temel olarak veri kaynağı, sorgu, arama motoru ve arama stratejisi gibi faktörlerle ilişkilidir [2]. Halüsinasyon azaltma yaklaşımlarının sınırlamaları, içerik gürültüsü, içerik çatışması ve uzun kontekstlerdeki orta kural gibi faktörlerle ilişkilidir [2]. Ayrıca, halüsinasyon azaltma yaklaşımlarının sınırlamaları, arama ve üretim aşamalarında farklı alt görevlerde ortaya çıkan temel sorunları içerir [2]. Bu sınırlamalar aynı zamanda arama ve üretim aşamalarında meydana gelen temel mekanizmaları da kapsar [2].\n\n### Sonuç\n\nRAG sistemlerinde alıntı doğrulama ve halüsinasyon azaltma teknikleri, hem alıntıların bağlamdan gelmesi ve doğruluğu sağlanması hem de veri kaynağı, sorgu, arama motoru ve arama stratejisi gibi faktörlerle ilişkili sınırlamalar içerir. Bu süreçlerde içerik gürültüsü, içerik çatışması ve uzun kontekstlerdeki orta kural gibi faktörler de etkili olmaktadır. Bu nedenle, alıntı doğrulama ve halüsinasyon azaltma yaklaşımlarının etkinliği, sistem tasarım ve veri işleme süreçlerinde dikkatli bir yaklaşım gerektirir.\n\n## Kaynaklar\n\n1. [RAG System for Supporting Japanese Litigation Procedures: Faithful Response Generation Complying with Legal Norms](https://arxiv.org/abs/2511.22858)\n2. [Hallucination Mitigation for Retrieval-Augmented Large ... - MDPI](https://www.mdpi.com/2227-7390/13/5/856)",
+      "citations": [
+        {
+          "number": 1,
+          "url": "https://arxiv.org/abs/2511.22858",
+          "title": "RAG System for Supporting Japanese Litigation Procedures: Faithful Response Generation Complying with Legal Norms"
+        },
+        {
+          "number": 2,
+          "url": "https://www.mdpi.com/2227-7390/13/5/856",
+          "title": "Hallucination Mitigation for Retrieval-Augmented Large ... - MDPI"
+        }
+      ]
+    },
+    "in_scope": true,
+    "rounds": 1,
+    "source_count": 3,
+    "fact_count": 6,
+    "error_count": 0,
+    "llm": {
+      "calls": 5,
+      "embed_calls": 2,
+      "failed_calls": 0,
+      "prompt_tokens": 3225,
+      "output_tokens": 1475,
+      "seconds": 123.644,
+      "wait_seconds": 0.0
+    }
+  }
+}

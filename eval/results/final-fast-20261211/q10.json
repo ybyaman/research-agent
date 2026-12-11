@@ -1,0 +1,72 @@
+{
+  "id": "q10",
+  "type": "comparison",
+  "in_scope": true,
+  "question": "GraphRAG ve standart dense retrieval tabanlı RAG'i çok adımlı sorular, ilişki çıkarımı ve indeksleme/maliyet açısından karşılaştırın.",
+  "expected_points": [
+    "Her iki yaklaşımın çalışma prensibini açıklar.",
+    "Çok adımlı sorgular ve ilişki çıkarımı gerektiren sorularda güçlü/zayıf yönleri tartışır.",
+    "İndeksleme, sorgu maliyeti ve güncellenebilirlik açısından karşılaştırır.",
+    "Uygun kullanım senaryolarını örneklerle belirtir."
+  ],
+  "error": null,
+  "metrics": {
+    "duration_s": 204.477,
+    "in_scope": true,
+    "expected_in_scope": true,
+    "rounds": 1,
+    "source_count": 4,
+    "fact_count": 10,
+    "error_count": 0,
+    "citation_count": 3,
+    "citation_ref_count": 8,
+    "invalid_citation_count": 0,
+    "unused_citation_count": 0,
+    "llm_calls": 7,
+    "llm_embed_calls": 4,
+    "llm_failed_calls": 0,
+    "prompt_tokens": 5006,
+    "output_tokens": 1836,
+    "total_tokens": 6842,
+    "llm_seconds": 297.207,
+    "llm_wait_seconds": 0.0
+  },
+  "wall_s": 204.479,
+  "run_finished": {
+    "report": {
+      "title": "GraphRAG ve standart dense retrieval tabanlı RAG'i çok adımlı sorular, ilişki çıkarımı ve indeksleme/maliyet açısından karşılaştırın.",
+      "markdown": "# GraphRAG ve standart dense retrieval tabanlı RAG'i çok adımlı sorular, ilişki çıkarımı ve indeksleme/maliyet açısından karşılaştırın.\n\n## r1q1: Performans ve Doğruluk\n\nGraphRAG, embedding-based RAG modellerinden daha düşük başarı göstermiştir [1]. Voyage-3-large modeli, top-10 sonuçta 99.4% doğruluk göstermiştir [1]. BM25, bazı embedding modellerinden daha iyi performans göstermiştir [1]. Top-1 başarısızlıkların %63.3'ü aynı bölüm içeriğini getirmiştir [1]. Çalışma, bir matematik kitabında sayfa düzeyinde soru cevaplamayı incelemiştir [1].\n\n## r1q2: Sistematik Değerlendirme\n\nBu çalışma, RAG ve GraphRAG'yi mevcut standart benchmark görevlerinde sistematik olarak değerlendirmiştir [2].\n\n## r1q3: İndeksleme ve Maliyet Karşılaştırması\n\nGraphRAG ve standart dense retrieval RAG arasındaki indeksleme ve maliyet karşılaştırmaları, maliyet sınırlı bir arama optimizasyonu çerçevesi içinde yapılır [3]. Bu çerçevede, bütçenin tamamen tüketilmesi yerine, fayda hesaplama stratejisi kullanılarak en iyi chunk kombinasyonu belirlenir [3].\n\n## Kaynaklar\n\n1. [Comparing RAG and GraphRAG for Page-Level Retrieval Question Answering on a Math Textbook](https://arxiv.org/abs/2509.16780)\n2. [RAG vs. GraphRAG: A Systematic Evaluation and Key Insights](https://arxiv.org/pdf/2502.11371v1)\n3. [CARROT: A Learned Cost-Constrained Retrieval Optimization System for RAG](https://arxiv.org/abs/2411.00744)",
+      "citations": [
+        {
+          "number": 1,
+          "url": "https://arxiv.org/abs/2509.16780",
+          "title": "Comparing RAG and GraphRAG for Page-Level Retrieval Question Answering on a Math Textbook"
+        },
+        {
+          "number": 2,
+          "url": "https://arxiv.org/pdf/2502.11371v1",
+          "title": "RAG vs. GraphRAG: A Systematic Evaluation and Key Insights"
+        },
+        {
+          "number": 3,
+          "url": "https://arxiv.org/abs/2411.00744",
+          "title": "CARROT: A Learned Cost-Constrained Retrieval Optimization System for RAG"
+        }
+      ]
+    },
+    "in_scope": true,
+    "rounds": 1,
+    "source_count": 4,
+    "fact_count": 10,
+    "error_count": 0,
+    "llm": {
+      "calls": 7,
+      "embed_calls": 4,
+      "failed_calls": 0,
+      "prompt_tokens": 5006,
+      "output_tokens": 1836,
+      "seconds": 297.207,
+      "wait_seconds": 0.0
+    }
+  }
+}
