@@ -20,7 +20,7 @@ RAG sistemlerinde alıntı doğrulama sorusunu gönderin. Kaynak kartını açı
 
 ## 4. Değerlendirme
 
-F'nin test setinde 12 soru var. Bunların 10'u araştırma kapsamında, 2'si kapsam dışında. Beklenen her nokta 0–2 üzerinden elle puanlanır. Araçlar geçersiz atıf sayısını, süreyi ve token kullanımını kaydeder. Aynı soru setiyle farklı model veya tur sınırı ayarları karşılaştırılabilir. [Kapsam puanlama](https://github.com/ybyaman/research-agent/pull/43) · [Karşılaştırma tablosu](https://github.com/ybyaman/research-agent/pull/44)
+F'nin test setinde 12 soru var. Bunların 10'u araştırma kapsamında, 2'si kapsam dışında. Beklenen her nokta 0–2 üzerinden elle puanlanır. Araçlar geçersiz atıf sayısını, süreyi ve token kullanımını kaydeder. Aynı soru setiyle farklı model veya tur sınırı ayarları karşılaştırılabilir. [Kapsam puanlama](https://github.com/ybyaman/research-agent/pull/43) · [Karşılaştırma tablosu](https://github.com/ybyaman/research-agent/pull/44) · [Final ölçüm sonuçları](https://github.com/ybyaman/research-agent/pull/53)
 
 ### İlk gerçek mod denemesi
 
@@ -33,7 +33,22 @@ F'nin test setinde 12 soru var. Bunların 10'u araştırma kapsamında, 2'si kap
 | Raporda kullanılan kaynak | 10 |
 | Ajan hatası | 0 |
 
-**Konuşma notu.** Kaynak ekipteki 6 Aralık durum belgesidir. Bu sayılar tek bir çalışmaya aittir. Reader iki turda yaklaşık 9 dakika sürdü. 12 soruluk setin gerçek mod sonuçları Ollama erişimi sağlandığında ölçülecek. [Final ölçüm takibi](https://github.com/ybyaman/research-agent/issues/46)
+**Konuşma notu.** Kaynak ekipteki 6 Aralık durum belgesidir. Bu sayılar tek bir çalışmaya aittir. Reader iki turda yaklaşık 9 dakika sürdü.
+
+### 12 soruluk hızlı ölçüm
+
+| 11 Aralık 2026 · 12 soru · gerçek mod, azaltılmış config | Sonuç |
+| --- | ---: |
+| Tamamlanan soru | 12/12 |
+| Ajan hatası | 0 |
+| Geçersiz atıf | 0 |
+| Toplanan kaynak | 49 |
+| Çıkarılan bulgu | 113 |
+| Token | 73.150 |
+| Toplam süre | 2.803 sn |
+| Ortalama kapsam puanı | %43,8 |
+
+**Konuşma notu.** Bu ölçüm hız için azaltılmış config ile alındı (`max_rounds=1`, `max_subquestions=3`, `sources_per_question=2`, `reader_top_chunks=1`). Tam config denemesi Ollama timeout nedeniyle geçersiz kaldı. Ölçüm q12’nin kapsam dışı soruya yanıt verdiğini yakaladı; bu hata #54’te düzeltildi. Sonuç dosyaları: [PR #53](https://github.com/ybyaman/research-agent/pull/53). [İlk gerçek deneme ve ölçüm notları](https://github.com/ybyaman/research-agent/issues/46)
 
 ## 5. Öğrenilen dersler
 
