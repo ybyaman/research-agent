@@ -1,0 +1,77 @@
+{
+  "id": "q6",
+  "type": "comparison",
+  "in_scope": true,
+  "question": "Enterprise RAG sistemlerinde open-source ve proprietary LLM'lerin maliyet, gizlilik, performans ve operasyonel kontrol açısından trade-off'larını karşılaştırın.",
+  "expected_points": [
+    "Open-source ve proprietary model sınıflarının temel farklarını açıklar.",
+    "Maliyet, gizlilik, performans ve operasyonel kontrol en az üç boyutta karşılaştırır.",
+    "Kurumsal gereksinimlere göre seçim kriterleri önerir.",
+    "Vendor lock-in, veri çıkışı ve destek/sürdürülebilirlik risklerini belirtir."
+  ],
+  "error": null,
+  "metrics": {
+    "duration_s": 325.586,
+    "in_scope": true,
+    "expected_in_scope": true,
+    "rounds": 1,
+    "source_count": 5,
+    "fact_count": 8,
+    "error_count": 0,
+    "citation_count": 4,
+    "citation_ref_count": 4,
+    "invalid_citation_count": 0,
+    "unused_citation_count": 0,
+    "llm_calls": 8,
+    "llm_embed_calls": 5,
+    "llm_failed_calls": 0,
+    "prompt_tokens": 5549,
+    "output_tokens": 1888,
+    "total_tokens": 7437,
+    "llm_seconds": 431.459,
+    "llm_wait_seconds": 0.0
+  },
+  "wall_s": 325.589,
+  "run_finished": {
+    "report": {
+      "title": "Enterprise RAG sistemlerinde open-source ve proprietary LLM'lerin maliyet, gizlilik, performans ve operasyonel kontrol açısından trade-off'larını karşılaştırın.",
+      "markdown": "# Enterprise RAG sistemlerinde open-source ve proprietary LLM'lerin maliyet, gizlilik, performans ve operasyonel kontrol açısından trade-off'larını karşılaştırın.\n\n## Enterprise RAG Sistemlerinde Open-Source ve Proprietary LLM'lerin Karşılaştırılması\n\n### Maliyet ve Uygulama Açısından\n\n- [1] Maliyet yapısında açık kaynak ve özel LLM'ler arasında fark vardır. MCR uygulamalarında genellikle küçük dil modelleri (SLMs) veya LSTM gibi tekrar eden sinir ağları kullanılmaktadır.\n\n### Gizlilik ve Performans Açısından\n\n- [2] Enterprise RAG sistemlerinde gizlilik açısından proprietary LLM'lerin veri işleme işlemi üçüncü taraf altyapısında gerçekleşmektedir.\n- [3] Araştırma, açık kaynak LLM'lerin enterprise-specific R.M sistemlerindeki performansını değerlendirmiştir. Ayrıca, açık kaynak LLM'lerin enterprise verileriyle entegrasyonunu ve RAG çerçevelerindeki performansını incelemiştir. Ancak, açık kaynak LLM'lerin ve proprietary LLM'lerin karşılaştırılmasıyla ilgili bir değerlendirme yapmamıştır.\n\n### Operasyonel Kontrol ve Performans Etkisi\n\n- [4] Operasyonel kontrolün performans üzerinde etkisi simülasyonlarla incelenmiştir. Operasyonel kontrolün performans üzerindeki etkisi, sistemlerin tam otomatik çalışması yönünde araştırmaları destekler.\n\n### Sonuç\n\nEnterprise RAG sistemlerinde open-source ve proprietary LLM'lerin maliyet, gizlilik, performans ve operasyonel kontrol açısından farklılıklar vardır. Bu farklılıklar, uygulama türüne ve sistem gereksinimlerine göre değişiklik gösterebilir. Açık kaynak LLM'lerin enterprise verileriyle entegrasyonu ve performansı değerlendirilmiştir, ancak proprietary LLM'lerin gizlilik açısından avantajları da belirtilmiştir. Operasyonel kontrolün performans üzerindeki etkisi simülasyonlarla incelenmiştir ve bu etki, sistemlerin tam otomatik çalışması yönünde desteklenmiştir.\n\n## Kaynaklar\n\n1. [Comparison of Open-Source and Proprietary LLMs for Machine Reading Comprehension: A Practical Analysis for Industrial Applications](https://arxiv.org/abs/2406.13713)\n2. [Open-source vs proprietary LLMs for enterprise R&D](https://eureka.patsnap.com/resources/blog/articles/open-source-vs-proprietary-llms-for-enterprise-rd/)\n3. [Evaluating the Efficacy of Open-Source LLMs in Enterprise-Specific RAG Systems: A Comparative Study of Performance and Scalability](https://arxiv.org/abs/2406.11424)\n4. [Control of a Rigid Wing Pumping Airborne Wind Energy System in all Operational Phases](https://arxiv.org/abs/2006.11141)",
+      "citations": [
+        {
+          "number": 1,
+          "url": "https://arxiv.org/abs/2406.13713",
+          "title": "Comparison of Open-Source and Proprietary LLMs for Machine Reading Comprehension: A Practical Analysis for Industrial Applications"
+        },
+        {
+          "number": 2,
+          "url": "https://eureka.patsnap.com/resources/blog/articles/open-source-vs-proprietary-llms-for-enterprise-rd/",
+          "title": "Open-source vs proprietary LLMs for enterprise R&D"
+        },
+        {
+          "number": 3,
+          "url": "https://arxiv.org/abs/2406.11424",
+          "title": "Evaluating the Efficacy of Open-Source LLMs in Enterprise-Specific RAG Systems: A Comparative Study of Performance and Scalability"
+        },
+        {
+          "number": 4,
+          "url": "https://arxiv.org/abs/2006.11141",
+          "title": "Control of a Rigid Wing Pumping Airborne Wind Energy System in all Operational Phases"
+        }
+      ]
+    },
+    "in_scope": true,
+    "rounds": 1,
+    "source_count": 5,
+    "fact_count": 8,
+    "error_count": 0,
+    "llm": {
+      "calls": 8,
+      "embed_calls": 5,
+      "failed_calls": 0,
+      "prompt_tokens": 5549,
+      "output_tokens": 1888,
+      "seconds": 431.459,
+      "wait_seconds": 0.0
+    }
+  }
+}

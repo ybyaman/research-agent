@@ -1,0 +1,72 @@
+{
+  "id": "q8",
+  "type": "decision_support",
+  "in_scope": true,
+  "question": "Bir üniversite öğrencisi için AI destekli araştırma asistanı projesinde RAG, fine-tuning ve yalnızca prompt tabanlı yaklaşım arasından seçim yaparken nelere dikkat edilmeli? Proje ölçeği ve kaynak kısıtları bağlamında öneri verin.",
+  "expected_points": [
+    "Karar kriterlerini veri, bütçe, güncellik, izlenebilirlik ve ekip kapasitesi açısından sıralar.",
+    "Küçük ölçekli öğrenci projesi için uygun bir yaklaşım önerir.",
+    "Her yaklaşımın risklerini ve mitigasyon yollarını belirtir.",
+    "Proje büyürse geçiş veya hibrit mimari noktalarını açıklar."
+  ],
+  "error": null,
+  "metrics": {
+    "duration_s": 401.255,
+    "in_scope": true,
+    "expected_in_scope": true,
+    "rounds": 1,
+    "source_count": 4,
+    "fact_count": 10,
+    "error_count": 0,
+    "citation_count": 3,
+    "citation_ref_count": 13,
+    "invalid_citation_count": 0,
+    "unused_citation_count": 0,
+    "llm_calls": 6,
+    "llm_embed_calls": 3,
+    "llm_failed_calls": 0,
+    "prompt_tokens": 4171,
+    "output_tokens": 1783,
+    "total_tokens": 5954,
+    "llm_seconds": 539.875,
+    "llm_wait_seconds": 0.0
+  },
+  "wall_s": 401.26,
+  "run_finished": {
+    "report": {
+      "title": "Bir üniversite öğrencisi için AI destekli araştırma asistanı projesinde RAG, fine-tuning ve yalnızca prompt tabanlı yaklaşım arasından seçim yaparken nelere dikkat edilmeli? Proje ölçeği ve kaynak kısıtları bağlamında öneri verin.",
+      "markdown": "# Bir üniversite öğrencisi için AI destekli araştırma asistanı projesinde RAG, fine-tuning ve yalnızca prompt tabanlı yaklaşım arasından seçim yaparken nelere dikkat edilmeli? Proje ölçeği ve kaynak kısıtları bağlamında öneri verin.\n\n## RAG, Fine-Tuning ve Prompt Tabanlı Yaklaşımların Seçimi\n\n### Alt Soru r1q1: Maliyet ve Uygulama Süresi\n\nPrompt Engineering, RAG ve Fine-Tuning yöntemlerinin maliyeti sırasıyla düşük, orta ve yüksektir [1]. Uygulama süresi açısından Prompt Engineering, RAG ve Fine-Tuning sırasıyla saatler, günler veya haftalar ve aylar arasında değişmektedir [1]. RAG, değişen verileri işleyebilirken Prompt Engineering ve Fine-Tuning bu özelliği desteklemez [1]. Prompt Engineering, yeni bir AI kullanıma başlamak için ilk adım olmalı ve maliyeti neredeyse sıfır, saatler içinde teslim edilir [2]. RAG, güncel, özgün veya sık değişen verilere erişim gerektiren uygulamalarda tercih edilmelidir [2].\n\n### Alt Soru r1q3: Prompt Tabanlı Yaklaşımın Avantajları\n\nAI destekli araştırma asistanı projesinde, prompt tabanlı yaklaşım, modelin kendisini değiştirmeden çıktıları optimize eder [3]. Prompt tabanlı yaklaşım, RAG ve fine-tuning yöntemlerinden en düşük maliyetli ve en hızlı olanıdır [3]. Prompt tabanlı yaklaşım, modelin ağırlıklarını değiştirmez [3].\n\n## Sonuç\n\nBir üniversite öğrencisi için AI destekli araştırma asistanı projesinde, maliyet ve uygulama süresi açısından Prompt Engineering en uygun yaklaşım olabilir [1][2]. RAG, güncel veri gerektiren projelerde tercih edilmelidir [1][2]. Prompt tabanlı yaklaşım, modelin ağırlıklarını değiştirmediği için hızlı ve maliyet etkili bir çözüm sunar [3].\n\n## Kaynaklar\n\n1. [RAG vs Fine-Tuning vs Prompt Engineering (2026) - ideaplan.io](https://www.ideaplan.io/compare/fine-tuning-vs-rag-vs-prompt-engineering)\n2. [RAG vs. Fine-Tuning vs. Prompt Engineering: When to Use What](https://www.easy.bi/blog/rag-vs-fine-tuning-comparison/)\n3. [Prompt Engineering vs. RAG vs. Fine-Tuning: A Beginner’s ...](https://builder.aws.com/content/3K0B777v4pOEyhgLrtDVlOtOeWV/prompt-engineering-vs-rag-vs-fine-tuning-a-beginners-guide-on-aws)",
+      "citations": [
+        {
+          "number": 1,
+          "url": "https://www.ideaplan.io/compare/fine-tuning-vs-rag-vs-prompt-engineering",
+          "title": "RAG vs Fine-Tuning vs Prompt Engineering (2026) - ideaplan.io"
+        },
+        {
+          "number": 2,
+          "url": "https://www.easy.bi/blog/rag-vs-fine-tuning-comparison/",
+          "title": "RAG vs. Fine-Tuning vs. Prompt Engineering: When to Use What"
+        },
+        {
+          "number": 3,
+          "url": "https://builder.aws.com/content/3K0B777v4pOEyhgLrtDVlOtOeWV/prompt-engineering-vs-rag-vs-fine-tuning-a-beginners-guide-on-aws",
+          "title": "Prompt Engineering vs. RAG vs. Fine-Tuning: A Beginner’s ..."
+        }
+      ]
+    },
+    "in_scope": true,
+    "rounds": 1,
+    "source_count": 4,
+    "fact_count": 10,
+    "error_count": 0,
+    "llm": {
+      "calls": 6,
+      "embed_calls": 3,
+      "failed_calls": 0,
+      "prompt_tokens": 4171,
+      "output_tokens": 1783,
+      "seconds": 539.875,
+      "wait_seconds": 0.0
+    }
+  }
+}
