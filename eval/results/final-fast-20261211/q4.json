@@ -1,0 +1,72 @@
+{
+  "id": "q4",
+  "type": "decision_support",
+  "in_scope": true,
+  "question": "Küçük bir e-ticaret sitesi için başlangıç aşamasında ürün öneri sistemi olarak kural tabanlı, collaborative filtering ve LLM tabanlı yaklaşımlardan hangisi daha uygun olabilir? Kararınızı kriterler, riskler ve uygulanabilirlik açısından gerekçelendirin.",
+  "expected_points": [
+    "Üç aday yaklaşımı ve değerlendirme kriterlerini açıklar.",
+    "Başlangıç bağlamına uygun bir öneri sunar.",
+    "Veri gereksinimleri, maliyet, bakım yükü ve soğuk başlangıç risklerini tartışır.",
+    "Önerinin sınırlarını ve geçiş/iyileştirme koşullarını belirtir."
+  ],
+  "error": null,
+  "metrics": {
+    "duration_s": 345.91,
+    "in_scope": true,
+    "expected_in_scope": true,
+    "rounds": 1,
+    "source_count": 4,
+    "fact_count": 8,
+    "error_count": 0,
+    "citation_count": 3,
+    "citation_ref_count": 13,
+    "invalid_citation_count": 0,
+    "unused_citation_count": 0,
+    "llm_calls": 7,
+    "llm_embed_calls": 3,
+    "llm_failed_calls": 0,
+    "prompt_tokens": 4671,
+    "output_tokens": 1646,
+    "total_tokens": 6317,
+    "llm_seconds": 439.071,
+    "llm_wait_seconds": 0.0
+  },
+  "wall_s": 345.914,
+  "run_finished": {
+    "report": {
+      "title": "Küçük bir e-ticaret sitesi için başlangıç aşamasında ürün öneri sistemi olarak kural tabanlı, collaborative filtering ve LLM tabanlı yaklaşımlardan hangisi daha uygun olabilir? Kararınızı kriterler, riskler ve uygulanabilirlik açısından gerekçelendirin.",
+      "markdown": "# Küçük bir e-ticaret sitesi için başlangıç aşamasında ürün öneri sistemi olarak kural tabanlı, collaborative filtering ve LLM tabanlı yaklaşımlardan hangisi daha uygun olabilir? Kararınızı kriterler, riskler ve uygulanabilirlik açısından gerekçelendirin.\n\n## R1Q1: Kural Tabanlı Ürün Öneri Sistemi\n\nKural tabanlı ürün öneri sistemi, kullanıcı kabul senaryolarının hepsini geçirebilme potansiyeline sahiptir [1]. Kullanıcı deneyimi açısından 'İyi' (Good) olarak değerlendirilmektedir [1]. 9 ağırlıklı kural içeren 7 senaryoyu tutarlı olarak işleyebilmektedir [1]. 2 farklı giriş kombinasyonunu keşfedebilmektedir [1]. Varsayılan bir kural önermesi gerekliliğine sahiptir [1].\n\n## R1Q2: Collaborative Filtering Yaklaşımı\n\nCollaborative filtering yaklaşımlarının küçük veri setleriyle çalışabilmesi için kullanıcı-ürün etkileşimlerinin yeterli olması gerekir [2]. Collaborative filtering yaklaşımlarının küçük veri setleriyle çalışabilmesi için stratejik hedeflerin net şekilde tanımlanması gerekir [2].\n\n## R1Q3: LLM Tabanlı Ürün Önerisi\n\nLLM tabanlı ürün önerisi, küçük e-ticaret sitelerinde kullanıcı davranışlarını etkileyebilir [3].\n\n## Karar ve Gerekçeler\n\nKüçük bir e-ticaret sitesi için başlangıç aşamasında ürün öneri sistemi olarak kural tabanlı yaklaşım daha uygun olabilir. Kural tabanlı sistem, kullanıcı senaryolarını tutarlı bir şekilde işleyebilir ve kullanıcı deneyimi açısından 'İyi' (Good) olarak değerlendirilmektedir [1]. Ayrıca, 9 ağırlıklı kural içeren 7 senaryoyu işleyebilme kapasitesine sahiptir [1]. Bu sistem, küçük veri setleriyle çalışabilen bir yapıya sahip olup, varsayılan kural önermesi gerekliliğine sahiptir [1].\n\nCollaborative filtering yaklaşımı, kullanıcı-ürün etkileşimlerinin yeterli olması ve stratejik hedeflerin net şekilde tanımlanması gerekliliğine sahip olduğu için, küçük veri setleriyle başlangıç aşamasında sınırlı olabilir [2].\n\nLLM tabanlı ürün önerisi, kullanıcı davranışlarını etkileyebilir, ancak bu yaklaşımın küçük e-ticaret sitelerinde uygulanabilirliği ve başlangıç aşamasında uygulanabilirliği belirsizdir [3].\n\n## Sonuç\n\nKüçük bir e-ticaret sitesi için başlangıç aşamasında ürün öneri sistemi olarak kural tabanlı yaklaşım, uygulanabilirlik ve tutarlılık açısından daha uygun olabilir. Kullanıcı deneyimi ve senaryo işleyebilme kapasitesi, bu yaklaşımın avantajlarını ortaya koyar. Collaborative filtering ve LLM tabanlı yaklaşımlar ise, başlangıç aşamasında sınırlı veri setleriyle çalışabilme gereksinimleri nedeniyle daha az uygun görülmektedir.\n\n## Kaynaklar\n\n1. [Decision Support System for E-Commerce Service Improvement Based on Digital Survey Using Rule-Based Intelligence Method](https://ojs.transpublika.com/index.php/IJATEIS/article/download/2450/2035)\n2. [Collaborative Competitive filtering II: Optimal Recommendation and Collaborative Games](https://arxiv.org/abs/1212.2150)\n3. [Teacher Retains Full Tokens, Student Merges Efficiently: TM20K for E-Commerce Sequence Modeling in Ad Recommendation](https://arxiv.org/abs/2608.07055)",
+      "citations": [
+        {
+          "number": 1,
+          "url": "https://ojs.transpublika.com/index.php/IJATEIS/article/download/2450/2035",
+          "title": "Decision Support System for E-Commerce Service Improvement Based on Digital Survey Using Rule-Based Intelligence Method"
+        },
+        {
+          "number": 2,
+          "url": "https://arxiv.org/abs/1212.2150",
+          "title": "Collaborative Competitive filtering II: Optimal Recommendation and Collaborative Games"
+        },
+        {
+          "number": 3,
+          "url": "https://arxiv.org/abs/2608.07055",
+          "title": "Teacher Retains Full Tokens, Student Merges Efficiently: TM20K for E-Commerce Sequence Modeling in Ad Recommendation"
+        }
+      ]
+    },
+    "in_scope": true,
+    "rounds": 1,
+    "source_count": 4,
+    "fact_count": 8,
+    "error_count": 0,
+    "llm": {
+      "calls": 7,
+      "embed_calls": 3,
+      "failed_calls": 0,
+      "prompt_tokens": 4671,
+      "output_tokens": 1646,
+      "seconds": 439.071,
+      "wait_seconds": 0.0
+    }
+  }
+}

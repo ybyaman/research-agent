@@ -1,0 +1,82 @@
+{
+  "id": "q7",
+  "type": "explanation",
+  "in_scope": true,
+  "question": "Prompt injection ve data exfiltration riskleri RAG veya multi-agent sistemlerde neden kritiktir? Savunma mekanizmalarını katmanlara ayırarak açıklayın.",
+  "expected_points": [
+    "Tehdit modelini ve saldırı yüzeyini açıklar.",
+    "Gizlilik, bütünlük ve kullanılabilirlik etkilerini tartışır.",
+    "Girdi, retrieval, tool ve çıktı katmanlarında savunma mekanizmaları önerir.",
+    "Savunmaların sınırlamalarını ve residual riskleri belirtir."
+  ],
+  "error": null,
+  "metrics": {
+    "duration_s": 452.768,
+    "in_scope": true,
+    "expected_in_scope": true,
+    "rounds": 1,
+    "source_count": 6,
+    "fact_count": 17,
+    "error_count": 0,
+    "citation_count": 5,
+    "citation_ref_count": 14,
+    "invalid_citation_count": 0,
+    "unused_citation_count": 0,
+    "llm_calls": 9,
+    "llm_embed_calls": 5,
+    "llm_failed_calls": 0,
+    "prompt_tokens": 6500,
+    "output_tokens": 2486,
+    "total_tokens": 8986,
+    "llm_seconds": 606.409,
+    "llm_wait_seconds": 0.0
+  },
+  "wall_s": 452.774,
+  "run_finished": {
+    "report": {
+      "title": "Prompt injection ve data exfiltration riskleri RAG veya multi-agent sistemlerde neden kritiktir? Savunma mekanizmalarını katmanlara ayırarak açıklayın.",
+      "markdown": "# Prompt injection ve data exfiltration riskleri RAG veya multi-agent sistemlerde neden kritiktir? Savunma mekanizmalarını katmanlara ayırarak açıklayın.\n\n## Prompt injection ve data exfiltration riskleri RAG veya multi-agent sistemlerde neden kritiktir?\n\n### Alt soru r1q1: Prompt injection saldırıları RAG sistemlerindeki riskler\n\nRAG sistemlerinde prompt injection saldırıları, sistem içi bilgiye erişimi sağlayarak model davranışını yönlendirebilir [1]. Sistem içi bilgiye erişim, prompt injection saldırıları sonucu sistem promptlarının ortaya çıkmasına neden olabilir [1]. Ayrıca, bu tür saldırılar hassas belgelerin dışarı aktarılmasına da yol açabilir [1]. Prompt injection saldırıları, model davranışını yönlendiren gizli tetikleyicilerin varlığını tespit etmek için yapılandırılmış prompt perturbasyonlarının model çıktısı dağılımını nasıl etkilediğini ölçer [2]. Bu saldırılar, saldırı türü bilinmeden tespit edilebilir [2].\n\n### Alt soru r1q2: MESA ile savunma mekanizmaları\n\nMESA, iç iletişim kanallarını güvenlik kritikliklerine göre sıralamak için yeni bir dağıtım katmanı sunar [3]. Saldırı izleri olmadan çalışır [3]. Ayrıca, iletişim topolojisinin graf teorik özelliklerini ve çalıştırma davranışını yakalayan özelliklerle birleştirir [3]. MESA'nın çalıştırıldığı ortamlar, sekiz farklı topoloji, üç uygulama alanı ve beş standart açık ağırlık modeli içerir [3].\n\n### Alt soru r1q3: Savunma mekanizmalarının katmanlama stratejileri\n\nRAG ve multi-agent sistemlerde savunma mekanizmalarının katmanlama stratejileri, RAG işlem hattının tamamında güvenlik mekanizmalarının entegrasyonu ile sağlanmaktadır [4]. Bu stratejiler, güvenlik risklerinin nicelendirilmesi ve bu risklere yönelik çözüm önerileri ile desteklenmektedir [4]. Üç katmanlı bir savunma sistemi ile uygulanmaktadır [5]. Ancak, üç katmanlı savunma sisteminin uygulanması, mevcut RAG mimarilerine entegre edilmesi açısından zordur [5]. Ayrıca, bu sistemin uygulanması, mevcut sistemlerin işlevselliğini bozmadan yeni güvenlik katmanları eklemeyi gerektirir [5].\n\n## Kaynaklar\n\n1. [RAG Pipeline Attack Scenarios: Context & Data Leakage](https://www.redfoxsec.com/blog/rag-pipeline-attack-scenarios-context-manipulation-and-data-leakage-explained)\n2. [UniGuardian: A Unified Defense for Detecting Prompt Injection, Backdoor Attacks and Adversarial Attacks in Large Language Models](https://arxiv.org/abs/2502.13141)\n3. [[2606.30602] MESA: Prioritizing Vulnerable Communication ...](https://arxiv.org/abs/2606.30602)\n4. [A Comprehensive Framework for Secure Multi-Agent Retrieval-Augmented Generation Systems](https://zenodo.org/records/24103752/files/A%20Comprehensive%20Framework%20for%20Secure%20Multi-Agent%20Retrieval-Augmented%20Generation%20Systems.pdf)\n5. [Best Practices for Three-Layer Guardrail for Agentic RAG](https://techwink.net/blog/three-layer-guardrail-for-agentic-rag-best-practices-for-2026/)",
+      "citations": [
+        {
+          "number": 1,
+          "url": "https://www.redfoxsec.com/blog/rag-pipeline-attack-scenarios-context-manipulation-and-data-leakage-explained",
+          "title": "RAG Pipeline Attack Scenarios: Context & Data Leakage"
+        },
+        {
+          "number": 2,
+          "url": "https://arxiv.org/abs/2502.13141",
+          "title": "UniGuardian: A Unified Defense for Detecting Prompt Injection, Backdoor Attacks and Adversarial Attacks in Large Language Models"
+        },
+        {
+          "number": 3,
+          "url": "https://arxiv.org/abs/2606.30602",
+          "title": "[2606.30602] MESA: Prioritizing Vulnerable Communication ..."
+        },
+        {
+          "number": 4,
+          "url": "https://zenodo.org/records/24103752/files/A%20Comprehensive%20Framework%20for%20Secure%20Multi-Agent%20Retrieval-Augmented%20Generation%20Systems.pdf",
+          "title": "A Comprehensive Framework for Secure Multi-Agent Retrieval-Augmented Generation Systems"
+        },
+        {
+          "number": 5,
+          "url": "https://techwink.net/blog/three-layer-guardrail-for-agentic-rag-best-practices-for-2026/",
+          "title": "Best Practices for Three-Layer Guardrail for Agentic RAG"
+        }
+      ]
+    },
+    "in_scope": true,
+    "rounds": 1,
+    "source_count": 6,
+    "fact_count": 17,
+    "error_count": 0,
+    "llm": {
+      "calls": 9,
+      "embed_calls": 5,
+      "failed_calls": 0,
+      "prompt_tokens": 6500,
+      "output_tokens": 2486,
+      "seconds": 606.409,
+      "wait_seconds": 0.0
+    }
+  }
+}

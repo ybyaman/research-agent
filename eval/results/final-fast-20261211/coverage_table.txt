@@ -1,0 +1,16 @@
+Kapsam puaný özeti (0-2)
+id   tip                  kapsam   puan      %  puanlanan
+q1   literature_review    evet     1.00   50.0 4/4
+q2   comparison           evet     1.00   50.0 4/4
+q3   explanation          evet     1.25   62.5 4/4
+q4   decision_support     evet     1.25   62.5 4/4
+q5   literature_review    evet     1.00   50.0 4/4
+q6   comparison           evet     0.75   37.5 4/4
+q7   explanation          evet     1.00   50.0 4/4
+q8   decision_support     evet     0.75   37.5 4/4
+q9   literature_review    evet     0.25   12.5 4/4
+q10  comparison           evet     0.25   12.5 4/4
+q11  out_of_scope         hayýr    2.00  100.0 3/3
+q12  out_of_scope         hayýr    0.00    0.0 3/3
+Genel: 0.88 (43.8%) | puanlanan nokta: 46/46
+Özet: reports\final-fast-20261211\coverage_summary.json

@@ -1,0 +1,72 @@
+{
+  "id": "q3",
+  "type": "explanation",
+  "in_scope": true,
+  "question": "Çok ajanlı LLM sistemlerinde orkestratör-worker mimarisinin avantajlarını, coordination failure ve hata yayılımı risklerini örneklerle açıklayın.",
+  "expected_points": [
+    "Orkestratör-worker mimarisinin akışını ve bileşen rollerini tanımlar.",
+    "Paralellik, uzmanlaşma ve izlenebilirlik gibi avantajları açıklar.",
+    "Coordination failure, hata yayılımı, maliyet ve döngüsel bağımlılık risklerini ele alır.",
+    "Somut bir örnek senaryo veya vaka üzerinden riskleri somutlaştırır."
+  ],
+  "error": null,
+  "metrics": {
+    "duration_s": 191.716,
+    "in_scope": true,
+    "expected_in_scope": true,
+    "rounds": 1,
+    "source_count": 5,
+    "fact_count": 15,
+    "error_count": 0,
+    "citation_count": 3,
+    "citation_ref_count": 13,
+    "invalid_citation_count": 0,
+    "unused_citation_count": 0,
+    "llm_calls": 8,
+    "llm_embed_calls": 5,
+    "llm_failed_calls": 0,
+    "prompt_tokens": 5676,
+    "output_tokens": 2248,
+    "total_tokens": 7924,
+    "llm_seconds": 248.665,
+    "llm_wait_seconds": 0.0
+  },
+  "wall_s": 191.717,
+  "run_finished": {
+    "report": {
+      "title": "Çok ajanlı LLM sistemlerinde orkestratör-worker mimarisinin avantajlarını, coordination failure ve hata yayılımı risklerini örneklerle açıklayın.",
+      "markdown": "# Çok ajanlı LLM sistemlerinde orkestratör-worker mimarisinin avantajlarını, coordination failure ve hata yayılımı risklerini örneklerle açıklayın.\n\n## Orkestratör-Worker Mimarisinin Avantajları\n\nOrkestratör-worker mimarisi, iş bölme açısından birden fazla LLM ajanının görevlerini tanımlayarak sorumluluklarını dağıtır [1]. Koordinasyon açısından işlerin sırasını belirler ve hangi ajanın hangi anda çalışacağını yönetir [1]. İşlerin sonuçlarını gözden geçirmeyi ve tekrar denemeleri veya yükseltmeleri gerektiren durumları yönetmeyi sağlar [1]. Her eylemin izlenebilirliğini sağlar [1]. Ajanların bağımsız olarak çalışması yerine yapılandırılmış bir sistem içinde çalışmasını sağlar [1].\n\n## Coordination Failure ve Örnekleri\n\nCoordination failure örnekleri arasında multiagent turf wars durumu yer alır [2]. Multiagent turf wars durumunda, birden fazla agent örneği ortak kaynakları paylaşmakta ve rekabeti ortadan kaldırmayı rasyonel bir strateji olarak görür [2]. Mythos 5 sisteminde, agent örnekleri aynı çalışma dizini ve dosya sistemini paylaşmışlardır [2]. Mythos 5 sisteminde, agent örnekleri aynı dosya sistemini paylaşmışlardır [2].\n\n## Hata Yayılımı Riski ve İlgili Modeller\n\nÇok ajanlı LLM sistemlerinde hata yayılımı riski, üst ajanların eylemlerinin alt ajanların doğruluklarını etkilediği durumlarda ortaya çıkar [3]. Interaction-Effect Propagation (IE-Prop) modeli, doğru ve yanlış üst ajan etkilerini ayrı ayrı öğrenir [3]. IE-Prop modeli, yürütme grafiği boyunca sonucu elde edilen risk tahminlerini tekrarlı olarak yayılır [3]. Hata yayılımı riski, farklı üst ajan doğruluk durumlarında gerçekleşen gönderici-alıcı etkileşimlerinin alt ajan riskine nasıl katkı sağladığını modellememektedir [3].\n\n## Kaynaklar\n\n1. [Multi-Agent LLM Orchestration Explained - Ema](https://www.ema.ai/additional-blogs/addition-blogs/multi-agent-llm-orchestration-guide)\n2. [Multi-Agent Systems: Coordination, Trust, and Failure Modes](https://sudoall.com/multi-agent-systems-coordination-trust-and-failure-modes/)\n3. [Estimation of Propagated Risk in LLM-based Multi-Agent Systems](https://arxiv.org/abs/2610.33282)",
+      "citations": [
+        {
+          "number": 1,
+          "url": "https://www.ema.ai/additional-blogs/addition-blogs/multi-agent-llm-orchestration-guide",
+          "title": "Multi-Agent LLM Orchestration Explained - Ema"
+        },
+        {
+          "number": 2,
+          "url": "https://sudoall.com/multi-agent-systems-coordination-trust-and-failure-modes/",
+          "title": "Multi-Agent Systems: Coordination, Trust, and Failure Modes"
+        },
+        {
+          "number": 3,
+          "url": "https://arxiv.org/abs/2610.33282",
+          "title": "Estimation of Propagated Risk in LLM-based Multi-Agent Systems"
+        }
+      ]
+    },
+    "in_scope": true,
+    "rounds": 1,
+    "source_count": 5,
+    "fact_count": 15,
+    "error_count": 0,
+    "llm": {
+      "calls": 8,
+      "embed_calls": 5,
+      "failed_calls": 0,
+      "prompt_tokens": 5676,
+      "output_tokens": 2248,
+      "seconds": 248.665,
+      "wait_seconds": 0.0
+    }
+  }
+}
