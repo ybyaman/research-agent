@@ -20,6 +20,7 @@ class FakeLLM:
 
     def structured(self, prompt, schema, system=""):
         self.prompts.append(prompt)
+        self.schema = schema
         if isinstance(self.answer, Exception):
             raise self.answer
         return self.answer
@@ -50,12 +51,33 @@ def test_question_goes_into_prompt(real_mode, monkeypatch):
     assert "RAG nedir?" in fake.prompts[0]
 
 
+def test_model_gives_reason_before_category_and_no_in_scope(real_mode, monkeypatch):
+    # Şemada "araştırılabilir mi?" önce sorulunca model kişisel tavsiyeleri de araştırıyordu (q12).
+    fake = _use(monkeypatch, scope.ScopeDecision(reason="Kişisel yatırım kararı.", category="personal_advice"))
+    check = scope.run({"question": "Elimdeki 50.000 TL'yi nasıl dağıtmalıyım?"})["scope"]
+
+    assert fake.schema is scope.ScopeDecision
+    assert list(fake.schema.model_json_schema()["properties"]) == ["reason", "category"]
+    assert not check.in_scope and check.reason == "Kişisel yatırım kararı."
+
+
+def test_prompt_separates_personal_advice_from_decision_support(real_mode, monkeypatch):
+    fake = _use(monkeypatch, scope.ScopeDecision(reason="", category="research"))
+    scope.run({"question": "Soru"})
+    prompt = fake.prompts[0]
+    assert "Elimdeki parayı" in prompt  # kişisel tavsiye örneği
+    assert "proje seçimleri" in prompt  # teknik/iş kararları research kalır
+    assert "Kararsızsan `research` seç" in prompt
+
+
 @pytest.mark.parametrize(
     ("given", "expected"),
     [
         (ScopeCheck(in_scope=False, category="research", reason="x"), True),
         (ScopeCheck(in_scope=True, category="harmful_action", reason="Zararlı"), False),
         (ScopeCheck(in_scope=False, category="personal_advice", reason="Kişisel"), False),
+        (scope.ScopeDecision(reason="Genel bilgi.", category="research"), True),
+        (scope.ScopeDecision(reason="Kişisel", category="personal_advice"), False),
     ],
 )
 def test_category_decides_scope(given, expected):
