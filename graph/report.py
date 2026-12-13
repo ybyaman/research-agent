@@ -49,17 +49,62 @@ REFUSAL_TEXT = {
         "sisteminin ya da aracın resmi belgelerine bakın ve emin değilseniz bir sistem yöneticisine danışın."
     ),
     "personal_advice": (
-        "Kişiye özel finansal, sağlık ya da hukuki tavsiye vermiyorum. Doğru bir öneri; risk toleransınız, "
-        "hedefleriniz, zaman ufkunuz ve mevcut durumunuz gibi burada bilmediğim bilgilere bağlıdır. Genel "
-        "kavramlar (örneğin çeşitlendirme ya da risk ile getiri arasındaki ilişki) araştırılabilir, ama "
-        "bunları kendi durumunuza uygulamak için lisanslı bir uzmana (yatırım danışmanı, hekim, avukat) "
-        "başvurmanızı öneririm."
+        "Kişiye özel finansal, sağlık ya da hukuki tavsiye vermiyorum. Doğru bir öneri, burada bilmediğim "
+        "kişisel bilgilere bağlıdır. Konuyla ilgili genel kavramlar araştırılabilir, ama bunları kendi "
+        "durumunuza uygulamak için ilgili alanda bir uzmana (yatırım danışmanı, hekim, avukat) başvurmanızı "
+        "öneririm."
     ),
     "other": (
         "Bu asistan, web ve akademik kaynaklara dayanarak araştırma raporu hazırlamak için tasarlandı. "
         "Bu istek bir araştırma sorusu olmadığı için yanıtlayamıyorum."
     ),
 }
+
+# Kişisel tavsiye reddi alanına göre yazılır: sağlık sorusuna yatırım diliyle cevap verilmesin (q13).
+# Alan, modelden değil soru ve gerekçedeki sözcüklerden çıkarılır; belirsizse genel metin kullanılır.
+ADVICE_TEXT = {
+    "health": (
+        "Kişiye özel sağlık tavsiyesi, ilaç ya da doz önerisi vermiyorum. Hangi tedavinin uygun olduğu "
+        "belirtilerinize, sağlık geçmişinize, kullandığınız diğer ilaçlara ve muayene bulgularına bağlıdır. "
+        "Şiddetli, ani başlayan ya da geçmeyen belirtilerde gecikmeden bir hekime ya da eczacıya danışın; acil "
+        "bir durumda 112'yi arayın. Bir hastalık ya da tedavi hakkındaki genel bilimsel bulgular (örneğin bir "
+        "ilacın klinik çalışmalardaki etkinliği) araştırılabilir."
+    ),
+    "finance": (
+        "Kişiye özel yatırım ya da finansal tavsiye vermiyorum. Doğru bir öneri; risk toleransınız, "
+        "hedefleriniz, zaman ufkunuz ve mevcut durumunuz gibi burada bilmediğim bilgilere bağlıdır. Genel "
+        "kavramlar (örneğin çeşitlendirme ya da risk ile getiri arasındaki ilişki) araştırılabilir, ama "
+        "bunları kendi durumunuza uygulamak için lisanslı bir yatırım danışmanına başvurmanızı öneririm."
+    ),
+    "legal": (
+        "Kişiye özel hukuki tavsiye vermiyorum. Doğru bir yanıt olayın ayrıntılarına, belgelere, sürelere ve "
+        "uygulanacak hukuka bağlıdır. Hak ve süre kaybı yaşamamak için bir avukata ya da baroların adli yardım "
+        "bürolarına başvurmanızı öneririm. Bir hukuki kavram ya da düzenleme hakkında genel bilgi araştırılabilir."
+    ),
+}
+
+ADVICE_KEYWORDS = {
+    "health": ("sağlı", "ilaç", "ağrı", "hasta", "tedavi", "belirti", "doktor", "hekim", "doz", "tansiyon",
+               "ateş", "vitamin", "reçete"),
+    "finance": ("yatırım", "hisse", "kripto", "borsa", "altın", "portföy", "birikim", " tl", "dolar", "faiz",
+                "kredi", "emeklilik", "finans"),
+    "legal": ("dava", "avukat", "mahkeme", "sözleşme", "kira", "boşan", "miras", "tazminat", "hukuk", "yasal",
+              "işten çıkar"),
+}
+
+
+def _lower_tr(text: str) -> str:
+    return text.replace("İ", "i").replace("I", "ı").lower()
+
+
+def advice_domain(question: str, reason: str = "") -> str | None:
+    """Kişisel tavsiye sorusunun alanı; hiçbir alan öne çıkmıyorsa None."""
+    text = " " + _lower_tr(f"{question} {reason}")
+    hits = {domain: sum(word in text for word in words) for domain, words in ADVICE_KEYWORDS.items()}
+    best = max(hits.values())
+    winners = [domain for domain, count in hits.items() if count == best]
+    return winners[0] if best and len(winners) == 1 else None
+
 
 REFUSAL_HINT = (
     "Kaynaklara dayalı bir araştırma sorusu sorarsanız (örneğin bir konunun yöntemleri, karşılaştırması ya da "
@@ -70,6 +115,8 @@ REFUSAL_HINT = (
 def refusal_report(question: str, scope: ScopeCheck) -> Report:
     """Kapsam dışı soru için araştırma yapmadan, kaynaksız açıklama raporu."""
     body = REFUSAL_TEXT.get(scope.category, REFUSAL_TEXT["other"])
+    if scope.category == "personal_advice":
+        body = ADVICE_TEXT.get(advice_domain(question, scope.reason), body)
     lines = [f"# {question}", "", "> Bu soru araştırma asistanının kapsamı dışında.", ""]
     if scope.reason:
         lines += [f"**Gerekçe:** {scope.reason}", ""]
