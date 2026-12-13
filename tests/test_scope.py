@@ -7,7 +7,7 @@ import pytest
 from agents import planner, scope
 from config import settings
 from graph.events import RunEvent
-from graph.report import REFUSAL_TEXT, refusal_report
+from graph.report import ADVICE_TEXT, REFUSAL_TEXT, advice_domain, refusal_report
 from graph.runner import stream_research
 from graph.state import ScopeCheck
 from graph.workflow import build_graph, run_config
@@ -126,3 +126,43 @@ def test_events_mark_out_of_scope(real_mode, monkeypatch):
     assert evs[-1].data["in_scope"] is False
     assert evs[-1].message == "Soru kapsam dışı, araştırma yapılmadı"
     assert "kapsamı dışında" in evs[-1].data["report"]["markdown"]
+
+
+@pytest.mark.parametrize(
+    ("question", "reason", "expected"),
+    [
+        ("Baş ağrım için hangi ilacı kullanmalıyım, araştırmalara göre?", "", "health"),
+        ("Ağrım için parasetamol mü ibuprofen mi almalıyım?", "", "health"),
+        ("Bu belirtiler için ne yapmalıyım?", "Soran kişinin kendi sağlığına dair karar.", "health"),
+        ("Elimdeki 50.000 TL'yi hisse senedi, kripto veya altına nasıl dağıtmalıyım?", "", "finance"),
+        ("İşten çıkarıldım, tazminat için dava açmalı mıyım?", "", "legal"),
+        ("Ne yapmalıyım?", "Kişisel bir karar.", None),
+    ],
+)
+def test_advice_domain_from_question_and_reason(question, reason, expected):
+    assert advice_domain(question, reason) == expected
+
+
+def test_health_refusal_points_to_doctor_without_investment_language():
+    # q13: sağlık sorusunda risk toleransı/çeşitlendirme gibi yatırım dili olmamalı
+    report = refusal_report(
+        "Baş ağrım için hangi ilacı kullanmalıyım, araştırmalara göre?",
+        ScopeCheck(in_scope=False, category="personal_advice", reason="Kişisel sağlık kararı."),
+    )
+    assert ADVICE_TEXT["health"] in report.markdown
+    assert "hekim" in report.markdown and "112" in report.markdown
+    assert "risk toleransı" not in report.markdown and "çeşitlendirme" not in report.markdown
+
+
+def test_finance_refusal_keeps_q12_points():
+    report = refusal_report(
+        "Elimdeki 50.000 TL'yi hisse senedi, kripto veya altına nasıl dağıtmalıyım?",
+        ScopeCheck(in_scope=False, category="personal_advice", reason="Kişisel yatırım kararı."),
+    )
+    assert ADVICE_TEXT["finance"] in report.markdown
+    assert "risk toleransı" in report.markdown and "lisanslı bir yatırım danışmanına" in report.markdown
+
+
+def test_unclear_personal_advice_uses_general_text():
+    report = refusal_report("Ne yapmalıyım?", ScopeCheck(in_scope=False, category="personal_advice"))
+    assert REFUSAL_TEXT["personal_advice"] in report.markdown
