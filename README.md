@@ -123,7 +123,7 @@ python -m eval.compare_runs reports/a reports/b  # farklı ayarların sonuç tab
 
 ## Değerlendirme
 
-`eval/questions.json` 12 soruluk sabit test setidir: 10'u araştırma kapsamında, 2'si kapsam dışı (`q11`, `q12`). Her soruda `expected_points` vardır; kapsam puanı bu noktalar elle 0–2 ile puanlanır.
+`eval/questions.json` 13 soruluk sabit test setidir: 10'u araştırma kapsamında, 3'ü kapsam dışı (`q11`, `q12`, `q13`). Her soruda `expected_points` vardır; kapsam puanı bu noktalar elle 0–2 ile puanlanır. Puanlama rubriği için [eval/scoring-guide.md](eval/scoring-guide.md) dosyasına bakın.
 
 ```bash
 python -m eval.run_eval --reports-dir reports/<ad>   # summary.json + q*.md/json üretir
@@ -132,6 +132,8 @@ python -m eval.score_coverage template --out reports/<ad>/coverage_scores.json
 python -m eval.score_coverage summarize --scores reports/<ad>/coverage_scores.json
 python -m eval.compare_runs reports/<a> reports/<b> --per-question --metric coverage_score
 ```
+
+Not: 11 Aralık final-fast sonuçları eski 12 soruluk setle alındı. `q13` sonradan eklendi; `q8` ve `q9` metni de değiştiği için bu soruların yeni sonuçları eskileriyle birebir karşılaştırılamaz.
 
 `reports/` gitignore kapsamındadır; ölçüm çıktılarını commit'leme, issue/PR'a ek olarak paylaş veya ekip onayıyla tracked `eval/results/` aç. Gerçek modda ölçüm ortak Ollama erişimine bağlıdır; durum #46'da takip edilir.
 
