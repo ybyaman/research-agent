@@ -46,6 +46,8 @@ EVAL_CONFIG_KEYS = (
     "max_concurrency",
     "llm_max_parallel",
     "reader_top_chunks",
+    "reader_chunk_size",
+    "reader_chunk_overlap",
     "max_rounds",
     "max_subquestions",
     "sources_per_question",

@@ -4,7 +4,7 @@ Akış (gerçek mod):
     1. state["sources"] içinden state["read_urls"]'te olmayan yeni kaynakları seç.
     2. Kaynak metinlerini ThreadPoolExecutor ile paralel indir (fetch_text).
     3. İndirilen kaynakları LLM_MAX_PARALLEL kadar paralel işçiyle işle:
-       chunk() -> top_chunks(alt soru, k=READER_TOP_CHUNKS) -> get_llm().structured(ReaderOutput).
+       chunk(READER_CHUNK_SIZE, READER_CHUNK_OVERLAP) -> top_chunks(alt soru, k=READER_TOP_CHUNKS) -> structured().
     4. source_url ve sub_question_id alanlarını kod doldurur (model değil).
     5. Tekil kaynak hataları yakalanır (diğerleri kaybolmaz); okunamayan URL'ler de read_urls'e eklenir.
 """
@@ -32,8 +32,6 @@ SYSTEM = (
     "doğrulanabilir bilgileri çıkarır, metinde olmayan hiçbir şeyi eklemezsin."
 )
 
-CHUNK_SIZE = 1200
-CHUNK_OVERLAP = 200
 MAX_FACTS_PER_SOURCE = 5
 MAX_FETCH_WORKERS = 6
 MIN_QUOTE_CHARS = 6  # "the", "bir" gibi çok kısa tesadüfi eşleşmeleri elemek için
@@ -263,7 +261,9 @@ def _extract_from_source(
     sub_question_text = sq.text if sq else fallback_question
     embed_query = f"{sq.text} — {sq.query_en}" if (sq and sq.query_en) else sub_question_text
 
-    chunks = chunk(text, size=CHUNK_SIZE, overlap=CHUNK_OVERLAP)
+    chunk_size = max(1, settings.reader_chunk_size)
+    chunk_overlap = max(0, min(settings.reader_chunk_overlap, chunk_size - 1))
+    chunks = chunk(text, size=chunk_size, overlap=chunk_overlap)
     if not chunks:
         return []
     selected = top_chunks(embed_query, chunks, k=max(1, settings.reader_top_chunks))

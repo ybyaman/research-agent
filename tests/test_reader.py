@@ -363,6 +363,53 @@ def test_reader_respects_reader_top_chunks_setting(monkeypatch):
     assert fake.prompts[0].count("\n\n---\n\n") == 1
 
 
+def test_reader_respects_reader_chunk_size_and_overlap_settings(monkeypatch):
+    monkeypatch.setattr(
+        reader,
+        "settings",
+        dataclasses.replace(
+            settings,
+            llm_mode="real",
+            reader_top_chunks=2,
+            reader_chunk_size=100,
+            reader_chunk_overlap=20,
+        ),
+    )
+    fake = _use_llm(
+        monkeypatch,
+        ReaderOutput(facts=[ExtractedFact(claim="Bulgu.", quote="ANAHTAR veri", confidence=0.9)]),
+    )
+    text = ("a" * 120) + " ANAHTAR veri " + ("b" * 200)
+    monkeypatch.setattr(reader, "fetch_text", lambda url: text)
+
+    reader.run(_state([_source("https://kucuk-parca.com/1")]))
+    # embed çağrısı: [query, *chunks]; size=100, overlap=20 -> step=80 -> len(text)=334 -> 5 parça
+    assert len(fake.embed_calls) == 1
+    chunks_sent = fake.embed_calls[0][1:]
+    assert len(chunks_sent) == 5
+    assert all(len(c) <= 100 for c in chunks_sent)
+
+
+def test_reader_clamps_overlap_below_chunk_size(monkeypatch):
+    monkeypatch.setattr(
+        reader,
+        "settings",
+        dataclasses.replace(
+            settings,
+            llm_mode="real",
+            reader_top_chunks=1,
+            reader_chunk_size=50,
+            reader_chunk_overlap=100,
+        ),
+    )
+    fake = _use_llm(monkeypatch, ReaderOutput())
+    monkeypatch.setattr(reader, "fetch_text", lambda url: "x" * 60)
+
+    reader.run(_state([_source("https://overlap.com/1")]))
+    assert len(fake.embed_calls) == 1
+    assert all(len(c) <= 50 for c in fake.embed_calls[0][1:])
+
+
 def test_reader_prompt_includes_no_overgeneralization_rule_and_example(real_mode, monkeypatch):
     fake = _use_llm(monkeypatch, ReaderOutput())
     monkeypatch.setattr(reader, "fetch_text", lambda url: "Sample text about RAG citation verification.")

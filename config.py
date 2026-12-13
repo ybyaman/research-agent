@@ -40,6 +40,8 @@ class Settings:
     max_concurrency: int = field(default_factory=lambda: _int("MAX_CONCURRENCY", 4))  # graf node'ları
     llm_max_parallel: int = field(default_factory=lambda: _int("LLM_MAX_PARALLEL", 2))  # Ollama'ya eşzamanlı istek
     reader_top_chunks: int = field(default_factory=lambda: _int("READER_TOP_CHUNKS", 2))  # kaynak başına LLM parçası
+    reader_chunk_size: int = field(default_factory=lambda: _int("READER_CHUNK_SIZE", 1200))  # parça boyutu (karakter)
+    reader_chunk_overlap: int = field(default_factory=lambda: _int("READER_CHUNK_OVERLAP", 200))  # parça örtüşmesi
     llm_http_retries: int = field(default_factory=lambda: _int("LLM_HTTP_RETRIES", 2))
     max_rounds: int = field(default_factory=lambda: _int("MAX_ROUNDS", 2))
     max_subquestions: int = field(default_factory=lambda: _int("MAX_SUBQUESTIONS", 5))
