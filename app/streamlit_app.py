@@ -14,6 +14,7 @@ import streamlit as st  # noqa: E402
 
 from config import settings  # noqa: E402
 from graph.events import RunEvent  # noqa: E402
+from graph.history import load_run  # noqa: E402
 from graph.pdf_export import markdown_to_pdf  # noqa: E402
 from graph.runner import stream_research  # noqa: E402
 from graph.state import Report  # noqa: E402
@@ -39,6 +40,42 @@ def history_label(path: Path) -> str:
     return path.stem
 
 
+def open_saved_run(path: Path) -> None:
+    """Seçilen kaydın raporunu ve kaynaklarını ana alana taşır; canlı çalışmanın gösterdiği bölümle aynıdır."""
+    for key in ("research_report", "research_pdf", "saved_run"):
+        st.session_state.pop(key, None)
+    try:
+        run = load_run(path)
+    except OSError:
+        st.session_state.saved_run = {"error": "Çalışma kaydı okunamadı. Listeyi yenileyip tekrar deneyin."}
+        return
+    st.session_state.saved_run = {"question": run.question, "sources": run.sources, "run_id": path.stem}
+    if run.report_markdown:
+        st.session_state.research_report = run.report_markdown
+        try:
+            st.session_state.research_pdf = markdown_to_pdf(run.report_markdown)
+        except Exception:
+            logger.exception("PDF raporu oluşturulamadı")
+            st.session_state.research_pdf = None
+
+
+def show_saved_run(saved: dict) -> None:
+    if "error" in saved:
+        st.warning(saved["error"])
+        return
+    st.subheader("Kaydedilmiş çalışma")
+    st.caption(f"{saved['question'] or saved['run_id']} · {saved['run_id']}")
+    if "research_report" not in st.session_state:
+        st.info("Bu kayıtta rapor yok; çalışma yarıda kalmış olabilir.")
+    with st.expander(f"Kaynaklar ({len(saved['sources'])})"):
+        for source in saved["sources"]:
+            with st.container(border=True):
+                st.text(source["title"])
+                st.caption(source["kind"])
+                if source["url"].startswith(("https://", "http://")):
+                    st.link_button("Kaynağı aç", source["url"])
+
+
 def show_history() -> None:
     log_dir = Path(settings.log_dir)
     try:
@@ -50,6 +87,7 @@ def show_history() -> None:
             st.info("Henüz kaydedilmiş araştırma yok.")
             return
         selected = st.selectbox("Çalışma kaydı", list(logs), format_func=lambda run_id: history_label(logs[run_id]))
+        st.button("Raporu ve kaynakları göster", on_click=open_saved_run, args=(logs[selected],))
         skipped = 0
         with logs[selected].open(encoding="utf-8", errors="replace") as log:
             for index, line in enumerate(log, start=1):
@@ -99,6 +137,7 @@ question = st.text_input("Araştırma sorusu", placeholder="Örn. Küçük dil m
 if st.button("Araştır", type="primary", disabled=not question):
     st.session_state.pop("research_report", None)
     st.session_state.pop("research_pdf", None)
+    st.session_state.pop("saved_run", None)
     summary = {}
     progress = st.progress(0, text="Araştırma başlatılıyor")
     rounds = {}
@@ -158,6 +197,9 @@ if st.button("Araştır", type="primary", disabled=not question):
         duration.metric("Toplam süre", f"{duration_seconds:.2f} sn")
         input_tokens.metric("Girdi tokenı", int(usage["prompt_tokens"]))
         output_tokens.metric("Çıktı tokenı", int(usage["output_tokens"]))
+
+if "saved_run" in st.session_state:
+    show_saved_run(st.session_state.saved_run)
 
 if "research_report" in st.session_state:
     st.divider()

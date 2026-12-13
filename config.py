@@ -18,10 +18,22 @@ def _int(name: str, default: int) -> int:
     return int(os.getenv(name, default))
 
 
+def _ollama_host(value: str) -> str:
+    """Ollama sunucusunun OLLAMA_HOST biçimini (0.0.0.0:11434) istemci adresine çevirir."""
+    value = value.strip().rstrip("/")
+    if "://" not in value:
+        value = "http://" + value
+    scheme, rest = value.split("://", 1)
+    if rest == "0.0.0.0" or rest.startswith("0.0.0.0:"):
+        rest = "localhost" + rest[len("0.0.0.0"):]
+    return f"{scheme}://{rest}"
+
+
 @dataclass(frozen=True)
 class Settings:
     llm_mode: str = field(default_factory=lambda: _env("LLM_MODE", "mock"))  # "mock" | "real"
-    ollama_host: str = field(default_factory=lambda: _env("OLLAMA_HOST", "http://localhost:11434"))
+    # Sunucu makinede OLLAMA_HOST=0.0.0.0:11434 gibi dinleme ayarı .env'i ezebilir; istemci adresine çevrilir
+    ollama_host: str = field(default_factory=lambda: _ollama_host(_env("OLLAMA_HOST", "http://localhost:11434")))
     llm_model: str = field(default_factory=lambda: _env("LLM_MODEL", "qwen3:8b"))
     embed_model: str = field(default_factory=lambda: _env("EMBED_MODEL", "nomic-embed-text"))
     llm_timeout: int = field(default_factory=lambda: _int("LLM_TIMEOUT", 120))
