@@ -14,9 +14,9 @@ Kapsam kontrolü → Planner → paralel Searcher → Reader → Critic → Writ
 
 ## 3. Canlı demo
 
-RAG sistemlerinde alıntı doğrulama sorusunu gönderin. Kaynak kartını açın, araştırma turlarını gösterin ve sonuçtan PDF indirin. Ardından Geçmiş çalışmalar bölümünden bir ajan çıktısını ve süresini gösterin.
+RAG sistemlerinde alıntı doğrulama sorusunu gönderin; plan ve kaynak kartları gelince kenar çubuğundan aynı sorunun kaydedilmiş çalışmasını açın. Rapordaki bir atfı kaynağına kadar izleyin ve PDF'i indirin.
 
-**Konuşma notu.** Model ve Reader çalışırken bekleme mesajını gösterin. Sunucu ya da ağ erişimi kesilirse önceden kaydedilmiş çalışmaya geçin. [Demo ve prova akışı](demo-e.md)
+**Konuşma notu.** Bir soru gerçek modda 10–14 dakika sürdüğü için canlı kısım yaklaşık 1 dakika tutulur. Sunucu ya da ağ erişimi kesilirse doğrudan kaydedilmiş çalışmayla başlayın. [Demo ve prova akışı](demo-e.md)
 
 ## 4. Değerlendirme
 

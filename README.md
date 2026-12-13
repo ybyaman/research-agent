@@ -139,31 +139,31 @@ Not: 11 Aralık final-fast sonuçları eski 12 soruluk setle alındı. `q13` son
 
 ## Demo günü
 
-Bir soru gerçek modda 7–13 dakika sürer; vitrin soruları önceden önbelleğe alınır.
+Bir soru gerçek modda 10–14 dakika sürer. Sunumda soru baştan sona çalıştırılmaz: canlı başlangıçtan sonra aynı sorunun kaydedilmiş çalışması gösterilir. Adım adım akış ve yedekler: [demo-e.md](demo-e.md).
 
 **Bir gün önce**
 
-1. Vitrin sorularını demo makinesinde `SEARCH_CACHE=on` ile bir kez çalıştır; aramalar ve indirilen sayfalar `.cache/` altına yazılır.
-2. Aynı soruları `SEARCH_CACHE=offline` ile tekrar çalıştır. Planner aynı sorguları üretir (`temperature` 0), aramalar ve sayfalar önbellekten gelir (ağsız demo).
-3. Başarılı raporları `.md` olarak kaydet: canlı demo aksarsa bunları gösterirsin.
+1. Projeyi iCloud ile eşitlenmeyen bir klasöre klonla (ör. `~/Projects/`). Masaüstü ya da Belgeler eşitleniyorsa macOS dosyaları buluta taşıyabilir ve arayüz geçmiş kayıtlarını okurken takılır.
+2. Vitrin sorularını demo makinesinde `SEARCH_CACHE=on` ile bir kez tamamla. Aramalar ve sayfalar `.cache/` altına, çalışma kaydı `logs/` altına yazılır; kayıt **Geçmiş çalışmalar** listesinde görünür.
+3. Raporları `.md` ve `.pdf` olarak da sakla: arayüz açılmazsa son yedek bunlardır.
 4. Kontroller: `python -m tools.cache stats` ve `python -m tools.fetch_cache stats` (kayıtlar orada mı), `.env`'de `TAVILY_API_KEY` ve `SEMANTIC_SCHOLAR_API_KEY` dolu mu.
 
 **Demo başlamadan 15 dakika önce**
 
-1. Ollama sunucusu açık mı: `python -m llm.doctor`. Ortak sunucu kullanılıyorsa sunucu ve istemci aynı ağda olmalı.
+1. Ollama sunucusu açık mı: `python -m llm.doctor`. Ortak sunucu kullanılıyorsa sunucu ve istemci aynı ağda (ya da Tailscale'de) olmalı.
 2. `.env`: `LLM_MODE=real`, doğru `OLLAMA_HOST`, `LLM_MAX_PARALLEL` sunucudaki `OLLAMA_NUM_PARALLEL` ile aynı.
-   İnternet güvenilmezse `SEARCH_CACHE=offline`.
 3. Modeli ısıt: kısa bir soruyu bir kez çalıştır, ilk yükleme demo sırasında olmasın.
-4. `streamlit run app/streamlit_app.py` ile arayüzü aç; başka yoğun uygulamaları kapat.
+4. `streamlit run app/streamlit_app.py` ile arayüzü aç; geçmiş listesinde vitrin kayıtlarını ve **Raporu ve kaynakları göster** düğmesini dene. Başka yoğun uygulamaları kapat.
 
 **Bir şey ters giderse**
 
 | Belirti | Ne yap |
 | --- | --- |
 | `llm.doctor` sunucuya ulaşamıyor | Sunucu makinede Ollama açık mı, aynı ağda mısınız; olmuyorsa demo makinesinin kendi Ollama'sına geç (`OLLAMA_HOST=http://localhost:11434`). |
-| Arama kaynak bulamıyor | `SEARCH_CACHE=offline` ile önbellekteki vitrin sorularına dön. |
-| Akış çok uzun sürüyor | `MAX_ROUNDS=1` ile tek tura indir. |
-| Hiçbiri olmuyor | Kaydedilmiş raporları göster; akışı `LLM_MODE=mock` ile arayüzde canlı göster. |
+| Arama kaynak bulamıyor ya da akış çok yavaş | Canlı başlangıcı bırak, kaydedilmiş çalışmayı göster (model ve ağ gerekmez). |
+| Arayüz açılmıyor | Kaydedilmiş `.pdf` raporu göster. |
+
+`SEARCH_CACHE=offline` demo yedeği olarak güvenilir değildir: Planner aynı soruda farklı alt sorular üretebilir ve önbellekte olmayan aramalar 0 kaynak döner.
 
 ## UI ve eval için event API
 
